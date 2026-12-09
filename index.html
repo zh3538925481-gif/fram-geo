@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>车架几何台 · Frame GEO v2</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:#0d1117; color:#c9d1d9;
+    font: 13px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif; overflow:hidden; }
+  #app { display:flex; height:100%; }
+  #panel { width:274px; flex:0 0 274px; background:#161b22; border-right:1px solid #21262d;
+           padding:11px; overflow-y:auto; }
+  #panel h1 { font-size:13px; margin:0 0 9px; color:#e6edf3; letter-spacing:.5px; font-weight:600;}
+  #panel h1 b { color:#58a6ff; }
+  .grp { border:1px solid #21262d; border-radius:6px; padding:8px 8px 5px; margin-bottom:9px; background:#0f141a;}
+  .grp > .t { font-size:10px; color:#7d8590; text-transform:uppercase; letter-spacing:.9px; margin-bottom:6px;}
+  .row { display:flex; align-items:center; justify-content:space-between; margin-bottom:5px; gap:5px;}
+  .row label { color:#9aa4b2; font-size:12px; white-space:nowrap;}
+  .row input[type=number], .row select { width:78px; background:#0d1117; color:#e6edf3;
+    border:1px solid #30363d; border-radius:4px; padding:3px 5px; font:12px Consolas,monospace; text-align:right;}
+  .row select { text-align:left; width:120px;}
+  .row input:focus, .row select:focus { outline:none; border-color:#58a6ff; }
+  .out { font:12px Consolas,monospace; color:#58a6ff; }
+  .btn { display:inline-block; background:#21262d; color:#c9d1d9; border:1px solid #30363d;
+    border-radius:4px; padding:3px 7px; cursor:pointer; user-select:none; font-size:11.5px;}
+  .btn:hover { background:#30363d; border-color:#58a6ff; color:#fff;}
+  .btn.on { background:#1f6feb; border-color:#1f6feb; color:#fff;}
+  .btns { display:flex; flex-wrap:wrap; gap:4px; }
+  #coord { width:100%; background:#0d1117; color:#7ee787; border:1px solid #30363d; border-radius:4px;
+    padding:4px 6px; font:12px Consolas,monospace; }
+  #coord:focus { outline:none; border-color:#58a6ff; }
+  #cvwrap { position:relative; flex:1; }
+  canvas { display:block; width:100%; height:100%; cursor:crosshair; }
+  #hud { position:absolute; left:10px; bottom:10px; font:12px Consolas,monospace; color:#7d8590;
+    background:rgba(13,17,23,.85); border:1px solid #21262d; border-radius:5px; padding:6px 9px;
+    pointer-events:none; white-space:pre; }
+  #dims { position:absolute; right:12px; top:12px; min-width:252px; white-space:pre;
+    background:rgba(11,15,20,.95); border:1px solid #30363d; border-radius:9px;
+    padding:11px 13px; pointer-events:none;
+    font:12.5px/1.55 Consolas,"Microsoft YaHei",monospace; color:#c9d1d9;
+    box-shadow:0 10px 28px rgba(0,0,0,.5); }
+  #dims .t1 { color:#ffd33d; font-size:13.5px; font-weight:600; margin-bottom:7px;
+    letter-spacing:.3px; white-space:nowrap; }
+  #dims .kv { display:flex; justify-content:space-between; gap:16px; white-space:nowrap; }
+  #dims .k { color:#7d8590; }
+  #dims .v { color:#e6edf3; }
+  #dims .big { color:#58a6ff; font-size:14px; font-weight:600; letter-spacing:.2px; }
+  #dims .big2 { color:#ffb020; font-size:14px; font-weight:600; letter-spacing:.2px; }
+  #dims .sep { height:1px; background:#21262d; margin:7px 0; }
+  .hint { color:#6e7681; font-size:10.5px; line-height:1.55; }
+  kbd { background:#21262d; border:1px solid #30363d; border-radius:3px; padding:0 3px;
+    font:10.5px Consolas,monospace; color:#c9d1d9;}
+  .stylebtn { width:26px; height:20px; display:flex; align-items:center; justify-content:center;
+    background:#0d1117; border:1px solid #30363d; border-radius:3px; cursor:pointer;}
+  .stylebtn.on { border-color:#58a6ff; background:#132030;}
+  .stylebtn svg { display:block; }
+  .chipbtn { display:inline-flex; align-items:center; gap:3px;
+    padding:2px 6px; border-radius:10px;
+    background:linear-gradient(180deg,#232c38,#1a212a);
+    border:1px solid #3a444f; color:#c9d1d9; cursor:pointer; user-select:none;
+    font:10.5px/1 "Segoe UI","Microsoft YaHei",sans-serif; letter-spacing:.2px;
+    transition:.14s;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 1px 2px rgba(0,0,0,.45); }
+  .chipbtn i { font-style:normal; color:#ffd33d; font-size:11px; line-height:1; }
+  .chipbtn:hover { border-color:#ffd33d; color:#fff;
+    background:linear-gradient(180deg,#2b3542,#1e2630);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px rgba(255,211,61,.22), 0 2px 7px rgba(0,0,0,.5); }
+  .chipbtn:hover i { text-shadow:0 0 6px rgba(255,211,61,.9); }
+  .chipbtn:active { transform:translateY(1px); box-shadow:inset 0 2px 4px rgba(0,0,0,.5); }
+  .dirbtn { display:inline-flex; align-items:center; justify-content:center; width:26px; height:21px;
+    background:#0d1117; border:1px solid #30363d; border-radius:4px; cursor:pointer;
+    color:#7d8590; font-size:13px; line-height:1; user-select:none; }
+  .dirbtn.on { border-color:#58a6ff; color:#58a6ff; background:#132030; }
+  .btn.muted { opacity:.32; }
+  #mask { position:fixed; inset:0; background:rgba(0,0,0,.62); display:none;
+    align-items:center; justify-content:center; z-index:50; }
+  #mask.on { display:flex; }
+  #card { background:#161b22; border:1px solid #30363d; border-radius:10px; padding:14px 16px;
+    display:flex; gap:16px; box-shadow:0 18px 50px rgba(0,0,0,.6); max-height:92vh; max-width:96vw; }
+  #cardL { min-width:0; }
+  #card h2 { font-size:14px; margin:0 0 2px; color:#e6edf3; font-weight:600; }
+  #card h2 small { color:#7d8590; font-weight:400; font-size:11px; }
+  table.geo { border-collapse:collapse; font:11px Consolas,monospace; margin-top:8px; }
+  table.geo th, table.geo td { padding:3px 6px; text-align:right; border-bottom:1px solid #21262d; white-space:nowrap;}
+  table.geo th { color:#7d8590; font-weight:500; font-size:10px; letter-spacing:.4px; border-bottom:1px solid #30363d;}
+  table.geo th:first-child, table.geo td:first-child { text-align:left; color:#58a6ff; }
+  table.geo tbody tr { cursor:pointer; }
+  table.geo tbody tr:hover td { background:#1b222b; }
+  table.geo tbody tr.on td { background:#132030; color:#e6edf3; }
+  table.geo tbody tr.on td:first-child { color:#ffd33d; }
+  #pvwrap { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  #pv { background:#0d1117; border:1px solid #21262d; border-radius:6px; }
+  #pvcap { font:11px Consolas,monospace; color:#7d8590; text-align:center; }
+  #cardFoot { display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:10px;}
+  #cardFoot .hint { max-width:330px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>车架几何台 <b>v2</b></h1>
+
+    <div class="grp" style="padding:6px 8px">
+      <div class="btns" id="modeBtns">
+        <div class="btn on" data-mode="free">自由模式</div>
+        <div class="btn" data-mode="build">装车模式</div>
+      </div>
+    </div>
+
+    <div class="grp">
+      <div class="t">基准</div>
+      <div class="row"><label>胎宽 (mm)</label><input type="number" id="tire" value="32" step="1"></div>
+      <div class="row"><label>轮半径 R</label><span class="out" id="oR">343.0</span></div>
+      <div class="row"><label>轴距 WB</label><input type="number" id="wb" value="980" step="1"></div>
+    </div>
+
+    <div class="grp">
+      <div class="t">尺码库</div>
+      <div class="btns" id="libBtns" style="gap:4px"></div>
+      <div class="hint" style="margin-top:5px">点品牌看官方尺码表 + 侧视图</div>
+    </div>
+
+    <div class="grp" id="grpBuild" style="display:none">
+      <div class="t">装车参数</div>
+      <div class="row"><label>车型</label><select id="bModel" style="width:140px"></select></div>
+      <div class="row"><label>尺码</label><select id="bSize" style="width:90px"></select></div>
+      <div class="row"><label>上盖 mm</label><input type="number" id="bCover" value="10" step="1"></div>
+      <div class="row"><label>垫圈 mm</label><input type="number" id="bSpacer" value="20" step="1"></div>
+      <div class="row"><label>把立长 mm</label><input type="number" id="bStemLen" value="100" step="5"></div>
+      <div class="row"><label>把立角 °</label><input type="number" id="bStemAng" value="-6" step="1"></div>
+      <div class="row"><label>坐高 mm</label><input type="number" id="bSaddleH" value="720" step="5"></div>
+      <div class="row"><label>坐垫后移 mm</label><input type="number" id="bSetback" value="0" step="5"></div>
+      <div class="row"><label>车把</label><select id="bBar" style="width:140px"></select></div>
+      <div class="row"><label>reach / drop</label>
+        <span style="display:flex;gap:4px">
+          <input type="number" id="bReach" value="75" style="width:52px">
+          <input type="number" id="bDrop" value="127" style="width:52px">
+        </span>
+      </div>
+    </div>
+
+    <div class="grp">
+      <div class="t">求解五通</div>
+      <div class="row"><label>后下叉 CS</label><input type="number" id="cs" value="408" step="1"></div>
+      <div class="row"><label>BB drop</label><input type="number" id="drop" value="72" step="1"></div>
+      <div class="row"><label>水平投影</label><span class="out" id="oproj">401.6</span></div>
+      <div class="row"><label>BB 高</label><span class="out" id="obh">271.0</span></div>
+    </div>
+
+    <div class="grp">
+      <div class="t">线型</div>
+      <div class="btns" id="styles" style="margin-bottom:4px"></div>
+      <div class="hint">先选线型再画；选中实体后点线型＝改它</div>
+    </div>
+
+    <div class="grp">
+      <div class="t">工具</div>
+      <div class="btns" style="margin-bottom:6px">
+        <div class="btn on" data-tool="line">直线</div>
+        <div class="btn" data-tool="circle">圆</div>
+        <div class="btn" data-tool="dim">标注</div>
+        <div class="btn" data-tool="measure">量</div>
+        <div class="btn" data-tool="select">选</div>
+      </div>
+      <div class="btns" style="margin-bottom:6px">
+        <div class="btn on" id="gridBtn" title="吸附到 10 mm 网格与已有端点（快捷键 A）">吸附 开</div>
+      </div>
+      <div class="btns" id="dimkinds" style="margin-bottom:6px;display:none">
+        <div class="btn on" data-dim="aligned">对齐</div>
+        <div class="btn" data-dim="horiz">水平</div>
+        <div class="btn" data-dim="vert">垂直</div>
+        <div class="btn" data-dim="angle">角度</div>
+        <div class="btn" data-dim="radius">半径</div>
+      </div>
+      <input id="coord" placeholder="x,y  ｜  @dx,dy  ｜  @490&lt;105.2">
+    </div>
+
+    <div class="grp" id="grpGen">
+      <div class="t">数据成线</div>
+      <div class="row"><label>起点</label>
+        <select id="gOrigin">
+          <option value="last">上一点</option>
+          <option value="bb">五通</option>
+          <option value="rear">后轴</option>
+          <option value="front">前轴</option>
+          <option value="custom">自定义</option>
+        </select>
+      </div>
+      <div class="row" id="rowCustom" style="display:none">
+        <label>x , y</label>
+        <span style="display:flex;gap:3px;align-items:center">
+          <input type="number" id="gx" value="0" style="width:48px">
+          <input type="number" id="gy" value="0" style="width:48px">
+          <span class="btn" id="pickBtn" title="点一下按钮，再在图上点位置">取点</span>
+        </span>
+      </div>
+      <div class="row"><label>长度</label><input type="number" id="glen" value="490" style="width:78px"></div>
+      <div class="row"><label>角度</label>
+        <span style="display:flex;gap:3px;align-items:center">
+          <input type="number" id="gang" value="74.8" step="0.1" style="width:62px">
+          <span class="dirbtn on" id="dirBack" title="向上向后：座管角 / 头管角">↖</span>
+          <span class="dirbtn" id="dirFwd" title="向上向前：下管 / 前叉">↗</span>
+        </span>
+      </div>
+      <div class="btns" style="margin-top:5px">
+        <div class="btn" id="genBtn">画这根 <kbd>G</kbd></div>
+      </div>
+      <div class="hint" style="margin-top:5px">↖ 立管/头管直接填 74.8、72.3<br>↗ 下管/前叉填从水平抬起的角</div>
+    </div>
+
+    <div class="grp">
+      <div class="t">视图 / 导出</div>
+      <div class="btns" style="margin-bottom:6px">
+        <div class="btn" id="fitBtn">全览</div>
+        <div class="btn" id="clearBtn">清空</div>
+      </div>
+      <div class="btns">
+        <div class="btn" id="dxfbtn">DXF</div>
+        <div class="btn" id="svgbtn">SVG</div>
+        <div class="btn" id="pngbtn">PNG</div>
+        <div class="btn" id="savebtn">工程</div>
+        <div class="btn" id="loadbtn">打开</div>
+      </div>
+      <input type="file" id="file" accept=".json" style="display:none">
+      <div class="hint" style="margin-top:6px">
+        <kbd>双击</kbd>/<kbd>右键</kbd>/<kbd>Enter</kbd> 结束折线　<kbd>L</kbd>直线 <kbd>C</kbd>圆 <kbd>D</kbd>标注<br>
+        <kbd>Esc</kbd> 取消　<kbd>Del</kbd> 删除　<kbd>Ctrl+Z</kbd> 撤销<br>
+        <kbd>Shift</kbd> 正交　<kbd>空格</kbd>+拖 平移　滚轮缩放
+      </div>
+    </div>
+  </aside>
+
+  <div id="cvwrap">
+    <canvas id="cv"></canvas>
+    <div id="hud"></div>
+    <div id="dims"></div>
+  </div>
+</div>
+
+<div id="mask">
+  <div id="card">
+    <div id="cardL">
+      <h2 id="cardTitle">Tarmac SL8 几何 <small>· Specialized 官方表 · 700×28</small></h2>
+      <table class="geo" id="geoTable"></table>
+      <div id="srcNote" class="hint" style="margin-top:8px;max-width:640px"></div>
+      <div id="cardFoot">
+        <span class="hint">点一行看该尺码侧视图；单位 mm / 度</span>
+        <span class="btns"><span class="btn" id="useSz">用此尺寸做基准</span><span class="btn" id="mapSz">映射到图</span><span class="btn" id="closeSz">关闭</span></span>
+      </div>
+    </div>
+    <div id="pvwrap">
+      <canvas id="pv" width="340" height="430"></canvas>
+      <div id="pvcap"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ═══════════════════ 状态 ═══════════════════
+const S = {
+  tire: 32, wb: 980, cs: 408, drop: 72,
+  origin: {x:-450, y:800}, scale: 0.55,
+  tool: "line", dimKind: "aligned", style: "solid",
+  snapGrid: true, ortho: false,
+  entities: [], cur: null, selected: null, measure: null,
+  mouse: {x:0,y:0}, snapPt: null,
+  lastPt: null, genChain: null,
+  id: 1
+};
+
+const STYLES = {
+  solid:    { name:"实线",   dash:[],        dasharray:"" },
+  dashed:   { name:"虚线",   dash:[9,6],     dasharray:"9,6" },
+  dashdot:  { name:"点划线", dash:[14,5,2,5],dasharray:"14,5,2,5" },
+  dotted:   { name:"点线",   dash:[2,4],     dasharray:"2,4" },
+  center:   { name:"中心线", dash:[22,4,4,4],dasharray:"22,4,4,4" }
+};
+
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const wrap = document.getElementById("cvwrap");
+const hud = document.getElementById("hud");
+const dimsEl = document.getElementById("dims");
+
+// ═══════════════════ 变换 ═══════════════════
+function w2s(p){ return { x:(p.x - S.origin.x)*S.scale, y:(S.origin.y - p.y)*S.scale }; }
+function s2w(p){ return { x:p.x/S.scale + S.origin.x, y:S.origin.y - p.y/S.scale }; }
+
+function resize(){
+  const dpr = window.devicePixelRatio || 1;
+  const r = wrap.getBoundingClientRect();
+  cv.width = Math.round(r.width*dpr); cv.height = Math.round(r.height*dpr);
+  cv.style.width = r.width+"px"; cv.style.height = r.height+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
+}
+window.addEventListener("resize", resize);
+
+// ═══════════════════ 几何 ═══════════════════
+function geom(){
+  const R = 311 + S.tire;
+  const rear = {x:0,y:0}, front = {x:S.wb,y:0};
+  const proj = Math.sqrt(Math.max(0, S.cs*S.cs - S.drop*S.drop));
+  const bb = {x:proj, y:-S.drop};
+  return { R, rear, front, bb, ground:-R, proj };
+}
+
+// ═══════════════════ 吸附 ═══════════════════
+function snapCandidates(g){
+  const pts = [g.bb, g.rear, g.front];
+  for (const e of S.entities){
+    if (e.type === "poly") for (const p of e.pts) pts.push(p);
+    else if (e.type === "circle"){ pts.push(e.c); }
+    else if (e.type === "dim"){ pts.push(e.a); pts.push(e.b); }
+  }
+  if (S.cur && S.cur.pts) for (const p of S.cur.pts) pts.push(p);
+  return pts;
+}
+function snap(sw, g){
+  let best=null, bd=11;
+  for (const p of snapCandidates(g)){
+    const s = w2s(p), d = Math.hypot(s.x-sw.x, s.y-sw.y);
+    if (d < bd){ bd = d; best = p; }
+  }
+  if (best) return { p:{x:best.x,y:best.y}, kind:"point" };
+  let wp = s2w(sw);
+  if (S.snapGrid){ wp = { x:Math.round(wp.x/10)*10, y:Math.round(wp.y/10)*10 }; }
+  return { p:wp, kind: S.snapGrid ? "grid" : "free" };
+}
+function applyOrtho(from, to){
+  if (!S.ortho || !from) return to;
+  const dx = to.x-from.x, dy = to.y-from.y, len = Math.hypot(dx,dy);
+  const a = Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4);
+  return { x: from.x+Math.cos(a)*len, y: from.y+Math.sin(a)*len };
+}
+
+// ═══════════════════ 绘制 ═══════════════════
+function setDash(style){
+  const d = (STYLES[style] || STYLES.solid).dash;
+  ctx.setLineDash(d);
+}
+function drawGrid(){
+  const st = 10, big = 100, w = cv.clientWidth, h = cv.clientHeight;
+  const a = s2w({x:0,y:h}), b = s2w({x:w,y:0});
+  ctx.lineWidth = 1;
+  for (let x = Math.floor(a.x/st)*st; x <= b.x; x += st){
+    const p1 = w2s({x,y:a.y}), p2 = w2s({x,y:b.y});
+    ctx.strokeStyle = Math.abs(x%big)<1e-6 ? "#1b232c" : "#141a21";
+    ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke();
+  }
+  for (let y = Math.floor(a.y/st)*st; y <= b.y; y += st){
+    const p1 = w2s({x:a.x,y}), p2 = w2s({x:b.x,y});
+    ctx.strokeStyle = Math.abs(y%big)<1e-6 ? "#1b232c" : "#141a21";
+    ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke();
+  }
+}
+function ring(c, r, color, width){
+  const s = w2s(c);
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(s.x,s.y,r*S.scale,0,Math.PI*2);
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+}
+function drawRef(){
+  const g = geom(), w = cv.clientWidth;
+  // 地面
+  let p1 = w2s({x:S.origin.x, y:g.ground}), p2 = w2s({x:S.origin.x + w/S.scale, y:g.ground});
+  ctx.setLineDash([8,6]); ctx.strokeStyle="#2a333d"; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke();
+  ctx.setLineDash([]);
+  // 轮组
+  ring(g.rear, g.R, "#48606f", 1.4); ring(g.front, g.R, "#48606f", 1.4);
+  ring(g.rear, 311, "#33424e", 1);   ring(g.front, 311, "#33424e", 1);
+  // 轴心线
+  ctx.setLineDash([8,6]); ctx.strokeStyle="#2a333d"; ctx.lineWidth=1;
+  let a1 = w2s({x:g.rear.x,y:0}), a2 = w2s({x:g.front.x,y:0});
+  ctx.beginPath(); ctx.moveTo(a1.x,a1.y); ctx.lineTo(a2.x,a2.y); ctx.stroke();
+  ctx.setLineDash([]);
+  // 后叉参考
+  const rs = w2s(g.rear), bbs = w2s(g.bb);
+  ctx.setLineDash([6,5]); ctx.strokeStyle="#3d5566"; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(rs.x,rs.y); ctx.lineTo(bbs.x,bbs.y); ctx.stroke();
+  ctx.setLineDash([]);
+  // BB
+  ctx.strokeStyle="#58a6ff"; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(bbs.x-9,bbs.y); ctx.lineTo(bbs.x+9,bbs.y);
+  ctx.moveTo(bbs.x,bbs.y-9); ctx.lineTo(bbs.x,bbs.y+9); ctx.stroke();
+  ctx.beginPath(); ctx.arc(bbs.x,bbs.y,25*S.scale,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(bbs.x,bbs.y,3.2,0,Math.PI*2); ctx.fillStyle="#58a6ff"; ctx.fill();
+  for (const c of [g.rear,g.front]){
+    const s = w2s(c); ctx.beginPath(); ctx.arc(s.x,s.y,3,0,Math.PI*2); ctx.fillStyle="#7ee787"; ctx.fill();
+  }
+  ctx.font = "11px Consolas, monospace"; ctx.fillStyle = "#586069";
+  ctx.fillText("BB", bbs.x+10, bbs.y-8);
+  ctx.fillText("RA", rs.x+8, rs.y-8);
+  const ff = w2s(g.front); ctx.fillText("FA", ff.x+8, ff.y-8);
+}
+
+function arrowHead(from, to, color){
+  const a = Math.atan2(to.y-from.y, to.x-from.x);
+  const L = 8, w = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(to.x, to.y);
+  ctx.lineTo(to.x - Math.cos(a)*L + Math.sin(a)*w, to.y - Math.sin(a)*L - Math.cos(a)*w);
+  ctx.lineTo(to.x - Math.cos(a)*L - Math.sin(a)*w, to.y - Math.sin(a)*L + Math.cos(a)*w);
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+
+function drawDimEntity(e){
+  const col = "#ffb020";
+  ctx.setLineDash([]); ctx.strokeStyle = col; ctx.lineWidth = 1.1;
+  ctx.fillStyle = col; ctx.font = "12px Consolas, monospace";
+
+  if (e.kind === "radius"){
+    const c = w2s(e.c);
+    const ang = Math.atan2(e.off.y-e.c.y, e.off.x-e.c.x);
+    const edge = { x:c.x + Math.cos(ang)*e.r*S.scale, y:c.y - Math.sin(ang)*e.r*S.scale };
+    const tail = w2s({ x:e.c.x + Math.cos(ang)*e.r*1.35, y:e.c.y + Math.sin(ang)*e.r*1.35 });
+    ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(tail.x,tail.y); ctx.stroke();
+    arrowHead(tail, edge, col);
+    const t = "R " + e.r.toFixed(1);
+    ctx.fillStyle = "rgba(13,17,23,.9)";
+    ctx.fillRect(tail.x+4, tail.y-8, ctx.measureText(t).width+8, 16);
+    ctx.fillStyle = col; ctx.fillText(t, tail.x+8, tail.y+4);
+    return;
+  }
+
+  const a = w2s(e.a), b = w2s(e.b);
+  if (e.kind === "angle"){
+    const ang = Math.atan2(e.b.y-e.a.y, e.b.x-e.a.x)*180/Math.PI;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+    ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const t = ang.toFixed(2) + "°";
+    ctx.fillStyle = "rgba(13,17,23,.9)";
+    ctx.fillRect(mx+6, my-20, ctx.measureText(t).width+8, 16);
+    ctx.fillStyle = col; ctx.fillText(t, mx+10, my-8);
+    return;
+  }
+
+  // 线性标注
+  let dir;
+  if (e.kind === "horiz") dir = {x:1,y:0};
+  else if (e.kind === "vert") dir = {x:0,y:1};
+  else { const dx = e.b.x-e.a.x, dy = e.b.y-e.a.y, L = Math.hypot(dx,dy)||1; dir = {x:dx/L, y:dy/L}; }
+  const n = { x:-dir.y*0.5, y:dir.x*0.5 };       // 世界法向（-0.5 让箭头朝外）
+  const nrm = { x:-dir.y, y:dir.x };
+  // 偏移量：把 off 投影到法向
+  const od = (e.off.x - e.a.x)*nrm.x + (e.off.y - e.a.y)*nrm.y;
+  const a2 = { x:e.a.x + nrm.x*od, y:e.a.y + nrm.y*od };
+  const b2 = { x:e.b.x + nrm.x*od, y:e.b.y + nrm.y*od };
+  const A2 = w2s(a2), B2 = w2s(b2), A = w2s(e.a), B = w2s(e.b);
+  // 尺寸界
+  ctx.beginPath();
+  ctx.moveTo(A.x + (A2.x-A.x)*0.08, A.y + (A2.y-A.y)*0.08); ctx.lineTo(A2.x, A2.y);
+  ctx.moveTo(B.x + (B2.x-B.x)*0.08, B.y + (B2.y-B.y)*0.08); ctx.lineTo(B2.x, B2.y);
+  ctx.stroke();
+  // 尺寸线 + 箭头
+  ctx.beginPath(); ctx.moveTo(A2.x,A2.y); ctx.lineTo(B2.x,B2.y); ctx.stroke();
+  arrowHead(B2, A2, col); arrowHead(A2, B2, col);
+  // 文字
+  let val;
+  if (e.kind === "horiz") val = Math.abs(e.b.x - e.a.x);
+  else if (e.kind === "vert") val = Math.abs(e.b.y - e.a.y);
+  else val = Math.hypot(e.b.x-e.a.x, e.b.y-e.a.y);
+  const t = val.toFixed(1);
+  const mid = { x:(A2.x+B2.x)/2, y:(A2.y+B2.y)/2 };
+  let rot = Math.atan2(B2.y-A2.y, B2.x-A2.x);
+  if (rot > Math.PI/2 || rot < -Math.PI/2) rot += Math.PI;
+  ctx.save(); ctx.translate(mid.x, mid.y); ctx.rotate(rot);
+  const tw = ctx.measureText(t).width;
+  ctx.fillStyle = "rgba(13,17,23,.92)"; ctx.fillRect(-tw/2-3, -16, tw+6, 14);
+  ctx.fillStyle = col; ctx.fillText(t, -tw/2, -5);
+  ctx.restore();
+}
+
+function drawEntities(){
+  for (const e of S.entities){
+    const sel = (e === S.selected);
+    if (e.type === "dim"){ drawDimEntity(e); if (sel){ /* 高亮略 */ } continue; }
+    ctx.strokeStyle = sel ? "#ffb020" : "#e8eef5";
+    ctx.lineWidth = sel ? 2.2 : 1.6;
+    setDash(e.style || "solid");
+    if (e.type === "poly"){
+      ctx.beginPath();
+      e.pts.forEach((p,i)=>{ const s = w2s(p); i ? ctx.lineTo(s.x,s.y) : ctx.moveTo(s.x,s.y); });
+      if (e.closed) ctx.closePath();
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = sel ? "#ffb020" : "#8b98a5";
+      for (const p of e.pts){ const s = w2s(p); ctx.fillRect(s.x-2, s.y-2, 4, 4); }
+    } else if (e.type === "circle"){
+      const c = w2s(e.c);
+      ctx.beginPath(); ctx.arc(c.x,c.y,e.r*S.scale,0,Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+      if (sel){ ctx.fillStyle="#ffb020"; ctx.fillRect(c.x-2,c.y-2,4,4); }
+    }
+  }
+}
+
+function drawCurrent(){
+  if (S.cur && S.cur.mode === "circle"){
+    const c = w2s(S.cur.c), m = w2s(S.snapPt || S.mouse);
+    const r = Math.hypot(m.x-c.x, m.y-c.y);
+    ctx.setLineDash([4,4]); ctx.strokeStyle="#7ee787"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.arc(c.x,c.y,r,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font="12px Consolas, monospace"; ctx.fillStyle="#7ee787";
+    ctx.fillText("R " + (r/S.scale).toFixed(1), m.x+12, m.y-10);
+    return;
+  }
+  if (!S.cur || !S.cur.pts || !S.cur.pts.length) return;
+  const pts = S.cur.pts;
+  ctx.setLineDash([]);
+  ctx.strokeStyle="#7ee787"; ctx.lineWidth=1.6;
+  ctx.beginPath();
+  pts.forEach((p,i)=>{ const s=w2s(p); i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y); });
+  const m = w2s(S.snapPt || S.mouse);
+  ctx.lineTo(m.x,m.y); ctx.stroke();
+  for (const p of pts){ const s=w2s(p); ctx.fillStyle="#7ee787"; ctx.fillRect(s.x-2.5,s.y-2.5,5,5); }
+  const last = pts[pts.length-1], to = S.snapPt || S.mouse;
+  const dx=to.x-last.x, dy=to.y-last.y, len=Math.hypot(dx,dy), ang=Math.atan2(dy,dx)*180/Math.PI;
+  const mid = w2s({x:(last.x+to.x)/2, y:(last.y+to.y)/2});
+  ctx.font="12px Consolas, monospace";
+  const t = len.toFixed(1)+"  ∠"+ang.toFixed(1)+"°";
+  const tw = ctx.measureText(t).width;
+  ctx.fillStyle="rgba(13,17,23,.9)"; ctx.fillRect(mid.x+8, mid.y-24, tw+10, 18);
+  ctx.fillStyle="#7ee787"; ctx.fillText(t, mid.x+13, mid.y-11);
+  hudLive(to, len, ang);
+}
+
+function hudLive(p, len, ang){
+  const g = geom();
+  const d = Math.hypot(p.x-g.bb.x, p.y-g.bb.y);
+  hud.textContent =
+    "光标  " + p.x.toFixed(1) + ", " + p.y.toFixed(1) + "\n" +
+    "距 BB " + d.toFixed(1) + " mm   ∠" + (Math.atan2(p.y-g.bb.y, p.x-g.bb.x)*180/Math.PI).toFixed(1) + "°\n" +
+    "段长 " + len.toFixed(1) + " mm   ∠" + ang.toFixed(1) + "°";
+}
+function hudIdle(p){
+  const g = geom();
+  hud.textContent =
+    "光标  " + p.x.toFixed(1) + ", " + p.y.toFixed(1) + "\n" +
+    "距 BB " + Math.hypot(p.x-g.bb.x, p.y-g.bb.y).toFixed(1) + " mm   ∠" +
+      (Math.atan2(p.y-g.bb.y, p.x-g.bb.x)*180/Math.PI).toFixed(1) + "°\n" +
+    "距后轴 " + Math.hypot(p.x-g.rear.x, p.y-g.rear.y).toFixed(1) + " mm";
+}
+
+function drawSnap(){
+  if (!S.snapPt) return;
+  const s = w2s(S.snapPt);
+  ctx.setLineDash([]); ctx.strokeStyle="#ffb020"; ctx.lineWidth=1.4;
+  ctx.beginPath();
+  ctx.moveTo(s.x-6,s.y); ctx.lineTo(s.x+6,s.y);
+  ctx.moveTo(s.x,s.y-6); ctx.lineTo(s.x,s.y+6); ctx.stroke();
+  ctx.beginPath(); ctx.arc(s.x,s.y,7,0,Math.PI*2); ctx.stroke();
+}
+function drawMeasure(){
+  if (!S.measure) return;
+  const a = w2s(S.measure.a), b = w2s(S.measure.b);
+  ctx.setLineDash([5,4]); ctx.strokeStyle="#ffb020"; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.setLineDash([]);
+  const dx=S.measure.b.x-S.measure.a.x, dy=S.measure.b.y-S.measure.a.y;
+  const len=Math.hypot(dx,dy), ang=Math.atan2(dy,dx)*180/Math.PI;
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, t=len.toFixed(1)+"  ∠"+ang.toFixed(1)+"°";
+  ctx.font="12px Consolas, monospace";
+  ctx.fillStyle="rgba(13,17,23,.92)";
+  ctx.fillRect(mx+8,my-24,ctx.measureText(t).width+10,18);
+  ctx.fillStyle="#ffb020"; ctx.fillText(t, mx+13, my-11);
+}
+function drawDims(){
+  if (S.mode === "build"){ dimsEl.style.whiteSpace = "normal"; dimsEl.innerHTML = buildReadoutHTML(); return; }
+  dimsEl.style.whiteSpace = "pre";
+  const g = geom();
+  dimsEl.textContent =
+    "R      "+g.R.toFixed(1)+" mm   (311+胎宽)\n" +
+    "WB     "+S.wb.toFixed(1)+" mm\n" +
+    "CS     "+S.cs.toFixed(1)+" mm\n" +
+    "drop   "+S.drop.toFixed(1)+" mm\n" +
+    "─────────────\n" +
+    "后轴   "+g.rear.x.toFixed(1)+", "+g.rear.y.toFixed(1)+"\n" +
+    "前轴   "+g.front.x.toFixed(1)+", "+g.front.y.toFixed(1)+"\n" +
+    "五通   "+g.bb.x.toFixed(1)+", "+g.bb.y.toFixed(1)+"\n" +
+    "BB 高   "+(g.R-S.drop).toFixed(1)+" mm\n" +
+    "─────────────\n" +
+    "实体    "+S.entities.length;
+}
+function draw(){
+  ctx.clearRect(0,0,cv.clientWidth,cv.clientHeight);
+  ctx.fillStyle="#0d1117"; ctx.fillRect(0,0,cv.clientWidth,cv.clientHeight);
+  drawGrid(); drawRef(); drawEntities(); drawCurrent(); drawMeasure(); drawSnap();
+  if (S.mode === "build") drawBuild();
+  drawDims();
+}
+let rafPending = false;
+function reqDraw(){
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(()=>{ rafPending = false; draw(); });
+}
+
+// ═══════════════════ 视图 ═══════════════════
+function fit(){
+  const g = geom(), pad = 60, w = cv.clientWidth, h = cv.clientHeight;
+  const minX = g.rear.x-g.R-pad, maxX = g.front.x+g.R+pad;
+  const minY = g.ground-pad, maxY = 760+pad;
+  S.scale = Math.min(w/(maxX-minX), h/(maxY-minY));
+  S.origin = { x:minX, y:maxY };
+  draw();
+}
+function zoomAt(sw, f){
+  const before = s2w(sw);
+  S.scale = Math.max(0.05, Math.min(8, S.scale*f));
+  const after = s2w(sw);
+  S.origin.x += before.x-after.x; S.origin.y += before.y-after.y;
+  draw();
+}
+
+// ═══════════════════ 实体操作 ═══════════════════
+const undoStack = [];
+function snapshot(){ undoStack.push(JSON.stringify(S.entities)); if (undoStack.length>100) undoStack.shift(); }
+function undo(){ if (!undoStack.length) return; S.entities = JSON.parse(undoStack.pop()); S.selected=null; persist(); draw(); }
+
+function addEntity(e){ snapshot(); S.entities.push(e); persist(); draw(); }
+
+function addPoint(p){
+  if (!S.cur) S.cur = { pts:[] };
+  S.cur.pts.push({x:p.x,y:p.y});
+  S.lastPt = {x:p.x,y:p.y};
+  draw();
+}
+function finishLine(){
+  if (S.cur && S.cur.pts && S.cur.pts.length >= 2){
+    addEntity({ id:S.id++, type:"poly", pts:S.cur.pts.slice(), closed:false, style:S.style });
+  }
+  S.cur = null; draw();
+}
+function cancel(){ S.cur=null; S.measure=null; S.selected=null; draw(); }
+
+// ═══════════════════ 选择 ═══════════════════
+function hitTest(sw){
+  let best=null, bd=9;
+  for (const e of S.entities){
+    if (e.type === "poly"){
+      const pts = e.closed ? e.pts.concat([e.pts[0]]) : e.pts;
+      for (let i=0;i<pts.length-1;i++){
+        const d = distSeg(sw, w2s(pts[i]), w2s(pts[i+1]));
+        if (d < bd){ bd=d; best=e; }
+      }
+    } else if (e.type === "circle"){
+      const c = w2s(e.c), r = e.r*S.scale;
+      const d = Math.abs(Math.hypot(sw.x-c.x, sw.y-c.y)-r);
+      if (d < bd){ bd=d; best=e; }
+    } else if (e.type === "dim"){
+      const A = w2s(e.a||e.c), B = w2s(e.b||e.c);
+      const d = distSeg(sw, A, B);
+      if (d < bd){ bd=d; best=e; }
+    }
+  }
+  return best;
+}
+function distSeg(p,a,b){
+  const vx=b.x-a.x, vy=b.y-a.y, wx=p.x-a.x, wy=p.y-a.y;
+  const L2=vx*vx+vy*vy;
+  let t = L2 ? (wx*vx+wy*vy)/L2 : 0;
+  t = Math.max(0, Math.min(1,t));
+  return Math.hypot(p.x-(a.x+t*vx), p.y-(a.y+t*vy));
+}
+
+// ═══════════════════ 指针 ═══════════════════
+let panning=false, panStart=null, spaceDown=false, lastClick=0, lastSw={x:0,y:0}, dimStage=0, dimA=null, dimB=null;
+
+cv.addEventListener("contextmenu", e => e.preventDefault());
+
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId);
+  const r = cv.getBoundingClientRect();
+  const sw = { x:e.clientX-r.left, y:e.clientY-r.top };
+  if (e.button === 1 || spaceDown){ panning=true; panStart={sw,origin:{...S.origin}}; return; }
+  if (e.button === 2){ finishLine(); return; }
+
+  const g = geom();
+  const sp = snap(sw, g);
+  S.snapPt = sp.p;
+
+  if (S.picking){
+    S.picking = false;
+    $("gx").value = sp.p.x.toFixed(1);
+    $("gy").value = sp.p.y.toFixed(1);
+    $("pickBtn").classList.remove("on");
+    $("pickBtn").textContent = "取点";
+    cv.style.cursor = "crosshair";
+    draw();
+    return;
+  }
+
+  if (S.tool === "line"){
+    const now = performance.now();
+    const same = Math.hypot(sw.x-lastSw.x, sw.y-lastSw.y) < 6;
+    if (now-lastClick < 350 && same && S.cur && S.cur.pts.length >= 2){
+      finishLine(); lastClick = 0; return;
+    }
+    lastClick = now; lastSw = { x:sw.x, y:sw.y };
+    addPoint(sp.p);
+  }
+  else if (S.tool === "circle"){
+    if (!S.cur){ S.cur = { mode:"circle", c:sp.p, pts:[] }; }
+    else {
+      const r0 = Math.hypot(sp.p.x-S.cur.c.x, sp.p.y-S.cur.c.y);
+      addEntity({ id:S.id++, type:"circle", c:{...S.cur.c}, r:r0, style:S.style });
+      S.cur = null; draw();
+    }
+  }
+  else if (S.tool === "measure"){
+    if (!S.measure) S.measure = { a:sp.p, b:sp.p };
+    else { S.measure.b = sp.p; draw(); }
+  }
+  else if (S.tool === "select"){
+    S.selected = hitTest(sw); draw();
+  }
+  else if (S.tool === "dim"){
+    if (S.dimKind === "radius"){
+      const hit = hitTest(sw);
+      if (hit && hit.type === "circle"){
+        addEntity({ id:S.id++, type:"dim", kind:"radius", c:{...hit.c}, r:hit.r, off:sp.p });
+      }
+      return;
+    }
+    if (dimStage === 0){ dimA = sp.p; dimB = null; dimStage = 1; }
+    else if (dimStage === 1){ dimB = sp.p; dimStage = 2; }
+    else {
+      addEntity({ id:S.id++, type:"dim", kind:S.dimKind, a:{...dimA}, b:{...dimB}, off:{...sp.p} });
+      dimStage = 0; dimA = null; dimB = null;
+    }
+    draw();
+  }
+});
+
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect();
+  const sw = { x:e.clientX-r.left, y:e.clientY-r.top };
+  if (panning && panStart){
+    S.origin.x = panStart.origin.x - (sw.x-panStart.sw.x)/S.scale;
+    S.origin.y = panStart.origin.y + (sw.y-panStart.sw.y)/S.scale;
+    draw(); return;
+  }
+  const g = geom();
+  const sp = snap(sw, g);
+  let p = sp.p;
+  if (S.cur && S.cur.pts && S.cur.pts.length) p = applyOrtho(S.cur.pts[S.cur.pts.length-1], p);
+  S.snapPt = p; S.mouse = p;
+  if (S.tool === "measure" && S.measure) S.measure.b = p;
+  reqDraw();
+  if (!S.cur) hudIdle(p);
+});
+cv.addEventListener("pointerup", () => { panning=false; panStart=null; });
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  zoomAt({ x:e.clientX-r.left, y:e.clientY-r.top }, e.deltaY<0 ? 1.12 : 1/1.12);
+}, { passive:false });
+
+// ═══════════════════ 键盘 ═══════════════════
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (document.getElementById("mask").classList.contains("on")){
+    if (e.key === "Escape") closeSize();
+    return;
+  }
+  if (e.key === " "){ spaceDown = true; e.preventDefault(); return; }
+  const k = e.key.toLowerCase();
+  if (k === "l") setTool("line");
+  else if (k === "c") setTool("circle");
+  else if (k === "d") setTool("dim");
+  else if (k === "m") setTool("measure");
+  else if (k === "s") setTool("select");
+  else if (k === "f") fit();
+  else if (k === "a"){ $("gridBtn").click(); }
+  else if (k === "g" && !e.ctrlKey && !e.metaKey) genFromData();
+  else if (e.key === "Shift") S.ortho = true;
+  else if (e.key === "Enter") finishLine();
+  else if (e.key === "Escape"){ cancel(); dimStage=0; }
+  else if (e.key === "Delete" || e.key === "Backspace"){
+    if (S.selected){ snapshot(); S.entities = S.entities.filter(x=>x!==S.selected); S.selected=null; persist(); draw(); }
+  }
+  else if (k === "z" && (e.ctrlKey || e.metaKey)) undo();
+});
+document.addEventListener("keyup", e => {
+  if (e.key === " ") spaceDown = false;
+  if (e.key === "Shift") S.ortho = false;
+});
+
+// ═══════════════════ 线型 ═══════════════════
+const stylesHost = document.getElementById("styles");
+Object.entries(STYLES).forEach(([k,v])=>{
+  const d = document.createElement("div");
+  d.className = "stylebtn" + (k===S.style ? " on" : "");
+  d.dataset.style = k;
+  d.title = v.name;
+  d.innerHTML = '<svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#c9d1d9" stroke-width="1.6" stroke-dasharray="'+v.dasharray+'"/></svg>';
+  d.addEventListener("click", ()=>{
+    S.style = k;
+    document.querySelectorAll(".stylebtn").forEach(x=>x.classList.toggle("on", x.dataset.style===k));
+    if (S.selected){ snapshot(); S.selected.style = k; persist(); draw(); }
+  });
+  stylesHost.appendChild(d);
+});
+
+// ═══════════════════ 工具 ═══════════════════
+function setTool(t){
+  S.tool = t; S.cur = null; S.measure = null; dimStage = 0;
+  document.querySelectorAll("[data-tool]").forEach(el=>el.classList.toggle("on", el.dataset.tool===t));
+  const dk = document.getElementById("dimkinds");
+  if (dk) dk.style.display = (t === "dim") ? "flex" : "none";
+  draw();
+}
+document.querySelectorAll("[data-tool]").forEach(el=>el.addEventListener("click",()=>setTool(el.dataset.tool)));
+document.querySelectorAll("[data-dim]").forEach(el=>el.addEventListener("click",()=>{
+  S.dimKind = el.dataset.dim;
+  document.querySelectorAll("[data-dim]").forEach(x=>x.classList.toggle("on", x.dataset.dim===S.dimKind));
+  setTool("dim");
+}));
+
+// ═══════════════════ 坐标输入 ═══════════════════
+const coordInput = document.getElementById("coord");
+coordInput.addEventListener("keydown", e=>{
+  if (e.key !== "Enter") return;
+  const raw = coordInput.value.trim(); coordInput.value = "";
+  if (!raw) return;
+  const rel = raw.startsWith("@");
+  const body = rel ? raw.slice(1) : raw;
+  const pol = body.match(/^(-?[\d.]+)\s*<\s*(-?[\d.]+)$/);
+  if (pol){
+    const L = parseFloat(pol[1]), A = parseFloat(pol[2])*Math.PI/180;
+    let base = (S.cur && S.cur.pts && S.cur.pts.length) ? S.cur.pts[S.cur.pts.length-1]
+             : (S.lastPt || genOriginPt());
+    addPoint({ x: base.x + Math.cos(A)*L, y: base.y + Math.sin(A)*L });
+    return;
+  }
+  const m = body.split(/[, ]+/).map(Number);
+  if (m.length<2 || m.some(isNaN)) return;
+  let p = { x:m[0], y:m[1] };
+  if (rel && S.cur && S.cur.pts && S.cur.pts.length){
+    const last = S.cur.pts[S.cur.pts.length-1];
+    p = { x:last.x+m[0], y:last.y+m[1] };
+  }
+  addPoint(p);
+});
+
+// ═══════════════════ 数据成线 ═══════════════════
+const $ = id => document.getElementById(id);
+function syncGenRows(){
+  const r = $("rowCustom");
+  if (r) r.style.display = $("gOrigin").value === "custom" ? "flex" : "none";
+  const db = $("dirBack"), df = $("dirFwd");
+  if (db && df){ db.classList.toggle("on", genDir === "back"); df.classList.toggle("on", genDir === "fwd"); }
+}
+let genDir = "back";
+$("gOrigin").addEventListener("change", syncGenRows);
+$("dirBack").addEventListener("click", ()=>{ genDir = "back"; syncGenRows(); });
+$("dirFwd").addEventListener("click", ()=>{ genDir = "fwd";  syncGenRows(); });
+$("pickBtn").addEventListener("click", ()=>{
+  S.picking = !S.picking;
+  $("pickBtn").classList.toggle("on", S.picking);
+  $("pickBtn").textContent = S.picking ? "图上点…" : "取点";
+  cv.style.cursor = S.picking ? "copy" : "crosshair";
+});
+
+function genOriginPt(){
+  const g = geom(), o = $("gOrigin").value;
+  if (o === "bb") return { x:g.bb.x, y:g.bb.y };
+  if (o === "rear") return { x:g.rear.x, y:g.rear.y };
+  if (o === "front") return { x:g.front.x, y:g.front.y };
+  if (o === "last") return S.genChain ? {...S.genChain} : (S.lastPt ? {...S.lastPt} : {x:g.bb.x,y:g.bb.y});
+  return { x:parseFloat($("gx").value)||0, y:parseFloat($("gy").value)||0 };
+}
+
+function genFromData(){
+  const o = genOriginPt();
+  const L = parseFloat($("glen").value) || 0;
+  const av = parseFloat($("gang").value) || 0;
+  const a = (genDir === "back" ? 180 - av : av) * Math.PI/180;
+  const p2 = { x:o.x + Math.cos(a)*L, y:o.y + Math.sin(a)*L };
+  addEntity({ id:S.id++, type:"poly", pts:[{...o},{...p2}], closed:false, style:S.style });
+  S.genChain = { ...p2 };
+  S.lastPt = { ...p2 };
+  if ($("gOrigin").value !== "last"){ $("gOrigin").value = "last"; syncGenRows(); }
+  draw();
+}
+$("genBtn").addEventListener("click", ()=>genFromData());
+
+// ═══════════════════ 参数 ═══════════════════
+function updateSolve(){
+  const g = geom();
+  $("oproj").textContent = g.proj.toFixed(1);
+  $("obh").textContent = (g.R - S.drop).toFixed(1);
+  $("oR").textContent = g.R.toFixed(1);
+}
+function bindNum(id, key){
+  const el = $(id);
+  el.addEventListener("input", ()=>{
+    const v = parseFloat(el.value);
+    if (isNaN(v)) return;
+    S[key] = v; updateSolve(); persist(); draw();
+  });
+}
+bindNum("tire","tire"); bindNum("wb","wb"); bindNum("cs","cs"); bindNum("drop","drop");
+$("fitBtn").addEventListener("click", fit);
+$("gridBtn").addEventListener("click", ()=>{
+  S.snapGrid = !S.snapGrid;
+  $("gridBtn").classList.toggle("on", S.snapGrid);
+  $("gridBtn").textContent = "吸附 " + (S.snapGrid ? "开" : "关");
+  draw();
+});
+$("clearBtn").addEventListener("click", ()=>{
+  if (!confirm("清空所有线条和标注？")) return;
+  snapshot(); S.entities = []; S.selected = null; persist(); draw();
+});
+
+// ═══════════════════ 导出 ═══════════════════
+function download(name, text, mime){
+  const blob = new Blob([text], {type: mime||"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function toDXF(){
+  const L = [];
+  const line = (a,b,ly,lt)=>L.push("0\nLINE\n8\n"+ly+"\n6\n"+lt+"\n10\n"+a.x.toFixed(3)+"\n20\n"+a.y.toFixed(3)+"\n11\n"+b.x.toFixed(3)+"\n21\n"+b.y.toFixed(3));
+  const circ = (c,r,ly,lt)=>L.push("0\nCIRCLE\n8\n"+ly+"\n6\n"+lt+"\n10\n"+c.x.toFixed(3)+"\n20\n"+c.y.toFixed(3)+"\n40\n"+r.toFixed(3));
+  const txt  = (p,s,h,ly)=>L.push("0\nTEXT\n8\n"+ly+"\n10\n"+p.x.toFixed(3)+"\n20\n"+p.y.toFixed(3)+"\n40\n"+h+"\n1\n"+s);
+  const LT = { solid:"CONTINUOUS", dashed:"DASHED", dashdot:"DASHDOT", dotted:"DOTTED", center:"CENTER" };
+
+  for (const e of S.entities){
+    const lt = LT[e.style] || "CONTINUOUS";
+    if (e.type === "poly"){
+      const pts = e.closed ? e.pts.concat([e.pts[0]]) : e.pts;
+      for (let i=0;i<pts.length-1;i++) line(pts[i],pts[i+1],"FRAME",lt);
+    } else if (e.type === "circle"){
+      circ(e.c, e.r, "FRAME", lt);
+    } else if (e.type === "dim"){
+      if (e.kind === "radius"){
+        const ang = Math.atan2(e.off.y-e.c.y, e.off.x-e.c.x);
+        const p2 = { x:e.c.x+Math.cos(ang)*e.r, y:e.c.y+Math.sin(ang)*e.r };
+        line(e.c, p2, "DIM", "CONTINUOUS");
+        txt({x:e.c.x+Math.cos(ang)*e.r*1.15, y:e.c.y+Math.sin(ang)*e.r*1.15}, "R"+e.r.toFixed(1), 8, "DIM");
+      } else if (e.kind === "angle"){
+        const ang = Math.atan2(e.b.y-e.a.y, e.b.x-e.a.x)*180/Math.PI;
+        line(e.a, e.b, "DIM", "CONTINUOUS");
+        txt({x:(e.a.x+e.b.x)/2, y:(e.a.y+e.b.y)/2+8}, ang.toFixed(2)+"%%d", 8, "DIM");
+      } else {
+        let dir;
+        if (e.kind==="horiz") dir={x:1,y:0};
+        else if (e.kind==="vert") dir={x:0,y:1};
+        else { const dx=e.b.x-e.a.x, dy=e.b.y-e.a.y, L2=Math.hypot(dx,dy)||1; dir={x:dx/L2,y:dy/L2}; }
+        const nrm={x:-dir.y,y:dir.x};
+        const od=(e.off.x-e.a.x)*nrm.x+(e.off.y-e.a.y)*nrm.y;
+        const a2={x:e.a.x+nrm.x*od,y:e.a.y+nrm.y*od}, b2={x:e.b.x+nrm.x*od,y:e.b.y+nrm.y*od};
+        line(e.a,a2,"DIM","CONTINUOUS"); line(e.b,b2,"DIM","CONTINUOUS"); line(a2,b2,"DIM","CONTINUOUS");
+        let val = e.kind==="horiz" ? Math.abs(e.b.x-e.a.x) : e.kind==="vert" ? Math.abs(e.b.y-e.a.y) : Math.hypot(e.b.x-e.a.x,e.b.y-e.a.y);
+        txt({x:(a2.x+b2.x)/2,y:(a2.y+b2.y)/2+4}, val.toFixed(1), 8, "DIM");
+      }
+    }
+  }
+  // 参考几何
+  const g = geom();
+  circ(g.rear,g.R,"REF","CONTINUOUS"); circ(g.front,g.R,"REF","CONTINUOUS");
+  circ(g.rear,311,"REF","CONTINUOUS"); circ(g.front,311,"REF","CONTINUOUS");
+  line(g.rear,g.bb,"REF","DASHED");
+  line({x:-900,y:g.ground},{x:1600,y:g.ground},"REF","DASHED");
+  line({x:0,y:0},{x:S.wb,y:0},"REF","DASHED");
+
+  const lts = ["0\nLTYPE\n2\nCONTINUOUS\n70\n0\n3\nSolid\n72\n65\n73\n0\n40\n0.0",
+"0\nLTYPE\n2\nDASHED\n70\n0\n3\nDashed\n72\n65\n73\n2\n40\n18.0\n49\n12.0\n49\n-6.0",
+"0\nLTYPE\n2\nDASHDOT\n70\n0\n3\nDash dot\n72\n65\n73\n4\n40\n26.0\n49\n14.0\n49\n-5.0\n49\n2.0\n49\n-5.0",
+"0\nLTYPE\n2\nDOTTED\n70\n0\n3\nDotted\n72\n65\n73\n2\n40\n4.0\n49\n2.0\n49\n-2.0",
+"0\nLTYPE\n2\nCENTER\n70\n0\n3\nCenter\n72\n65\n73\n4\n40\n34.0\n49\n22.0\n49\n-4.0\n49\n4.0\n49\n-4.0"].join("\n");
+
+  const hdr = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n9\n$MEASUREMENT\n70\n1\n0\nENDSEC\n";
+  const tbl = "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLTYPE\n70\n5\n" + lts + "\n0\nENDTAB\n" +
+    "0\nTABLE\n2\nLAYER\n70\n3\n0\nLAYER\n2\nFRAME\n70\n0\n62\n7\n6\nCONTINUOUS\n" +
+    "0\nLAYER\n2\nDIM\n70\n0\n62\n3\n6\nCONTINUOUS\n" +
+    "0\nLAYER\n2\nREF\n70\n0\n62\n8\n6\nCONTINUOUS\n0\nENDTAB\n0\nENDSEC\n";
+  return hdr + tbl + "0\nSECTION\n2\nENTITIES\n" + L.join("\n") + "\n0\nENDSEC\n0\nEOF\n";
+}
+function toSVG(){
+  const g = geom();
+  const minX=g.rear.x-g.R-40, maxX=g.front.x+g.R+40, minY=g.ground-40, maxY=800;
+  const P = p => (p.x-minX).toFixed(1)+","+(maxY-p.y).toFixed(1);
+  const parts = [];
+  for (const e of S.entities){
+    const da = (STYLES[e.style]||STYLES.solid).dasharray;
+    const dash = da ? ' stroke-dasharray="'+da+'"' : "";
+    if (e.type === "poly"){
+      const pts = (e.closed ? e.pts.concat([e.pts[0]]) : e.pts).map(P).join(" ");
+      parts.push('<polyline points="'+pts+'" fill="none" stroke="#111" stroke-width="1.6"'+dash+'/>');
+    } else if (e.type === "circle"){
+      parts.push('<circle cx="'+(e.c.x-minX).toFixed(1)+'" cy="'+(maxY-e.c.y).toFixed(1)+'" r="'+e.r.toFixed(1)+'" fill="none" stroke="#111" stroke-width="1.6"'+dash+'/>');
+    } else if (e.type === "dim" && e.kind !== "radius" && e.kind !== "angle"){
+      let val = e.kind==="horiz" ? Math.abs(e.b.x-e.a.x) : e.kind==="vert" ? Math.abs(e.b.y-e.a.y) : Math.hypot(e.b.x-e.a.x,e.b.y-e.a.y);
+      parts.push('<text x="'+((e.a.x+e.b.x)/2-minX).toFixed(1)+'" y="'+((maxY-(e.a.y+e.b.y)/2)).toFixed(1)+'" font-size="11" fill="#c00">'+val.toFixed(1)+'</text>');
+    }
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(maxX-minX)+' '+(maxY-minY)+'" width="'+(maxX-minX)+'" height="'+(maxY-minY)+'">'
+    + '<rect width="100%" height="100%" fill="#fff"/>' + parts.join("") + '</svg>';
+}
+$("dxfbtn").addEventListener("click", ()=>{
+  if (S.mode !== "free"){ alert("装车模式导出图片（PNG）。DXF 只在自由模式可导出。"); return; }
+  download("frame_geo.dxf", toDXF());
+});
+$("svgbtn").addEventListener("click", ()=>{
+  if (S.mode !== "free"){ alert("装车模式导出图片（PNG）。SVG 只在自由模式可导出。"); return; }
+  download("frame_geo.svg", toSVG(), "image/svg+xml");
+});
+$("pngbtn").addEventListener("click", ()=>{
+  const out = document.createElement("canvas");
+  out.width = cv.width; out.height = cv.height;
+  const o = out.getContext("2d");
+  o.drawImage(cv, 0, 0);
+  if (S.mode === "build"){
+    const dpr = window.devicePixelRatio || 1;
+    const lines = statsLines();
+    o.save(); o.scale(dpr, dpr);
+    const fs = 13, lh = 20, pad = 14;
+    o.font = fs + "px Consolas, monospace";
+    let wMax = 0;
+    lines.forEach(l=>{ wMax = Math.max(wMax, o.measureText(l).width); });
+    const bw = wMax + pad*2, bh = lines.length*lh + pad*2 - 6;
+    const x0 = 18, y0 = 18;
+    o.fillStyle = "rgba(8,12,16,.9)";
+    o.fillRect(x0, y0, bw, bh);
+    o.strokeStyle = "#3a444f"; o.lineWidth = 1;
+    o.strokeRect(x0+0.5, y0+0.5, bw, bh);
+    o.font = fs + "px Consolas, monospace";
+    lines.forEach((l,i)=>{
+      if (l.startsWith("---")){ o.fillStyle="#30363d"; o.fillText("─".repeat(Math.floor(bw/8)), x0+pad, y0+pad+fs+i*lh-4); return; }
+      o.fillStyle = (i===0) ? "#ffd33d" : (l.startsWith("BRP") ? "#ffd33d" : (l.startsWith("HBB") ? "#58a6ff" : "#c9d1d9"));
+      o.fillText(l, x0+pad, y0+pad+fs+i*lh-4);
+    });
+    o.restore();
+  }
+  const nm = (S.mode === "build")
+    ? "build_" + S.build.modelId + "_" + libById(S.build.modelId).sizes[S.build.sizeIdx] + ".png"
+    : "frame_geo.png";
+  const a = document.createElement("a"); a.href = out.toDataURL("image/png"); a.download = nm; a.click();
+});
+$("savebtn").addEventListener("click", ()=>download("frame_geo.json",
+  JSON.stringify({S:{tire:S.tire,wb:S.wb,cs:S.cs,drop:S.drop}, mode:S.mode, build:S.build, entities:S.entities},null,1), "application/json"));
+$("loadbtn").addEventListener("click", ()=>$("file").click());
+$("file").addEventListener("change", ev=>{
+  const f = ev.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const o = JSON.parse(rd.result);
+      if (o.S){ Object.assign(S,o.S); $("tire").value=S.tire; $("wb").value=S.wb; $("cs").value=S.cs; $("drop").value=S.drop; }
+      if (o.entities) S.entities = o.entities;
+      if (o.build && typeof o.build === "object"){ Object.assign(S.build, o.build); if (typeof syncBuildUI === "function") syncBuildUI(); }
+      if (o.mode) setMode(o.mode);
+      updateSolve(); persist(); draw();
+    }catch(err){ alert("读不了这个文件"); }
+  };
+  rd.readAsText(f);
+});
+
+// ═══════════════════ 启动 ═══════════════════
+// ══════════════════ SL8 尺码表弹窗 ══════════════════
+// ══════════════════ 车型库 / 车把库（数据） ══════════════════
+const LIB = [
+ { id:"tarmac", tag:"SL8", name:"Tarmac SL8 / SL9", sub:"Specialized 官方表 · 7 码",
+   src:"SL8 与 SL7 同几何；SL9 同 SL8，仅 54 码改了叉偏移与头管角。",
+   sizes:[44,49,52,54,56,58,61],
+   stack:[501,514,527,544,565,591,612], reach:[366,375,380,384,395,402,408],
+   ett:[496,509,531,541,563,577,595], stLen:[433,445,456,473,494,515,545],
+   stAng:[75.5,75.5,74,74,73.5,73.5,73], htLen:[99,109,120,137,157,184,204],
+   htAng:[70.5,71.75,72.5,73,73.5,73.5,74], cs:[410,410,410,410,410,410,410],
+   wb:[970,973,975,978,991,1006,1013], fc:[572,574,577,579,592,606,613],
+   drop:[74,74,74,72,72,72,72], trail:[71,63,58,58,55,55,52],
+   so:[723,735,746,768,786,808,834] },
+ { id:"v5rs", tag:"V5RS", name:"Colnago V5Rs", sub:"Colnago 官方图 · 7 码",
+   src:"两种叉偏移：420–510 用 47 mm，530–570 用 43 mm。Trail 除 420/455 外为推算值。",
+   sizes:[420,455,485,510,530,550,570],
+   stack:[509,523,539,557,575,593,612], reach:[371,377,384,390,397,404,411],
+   ett:[503,514,530,544,564,578,595], stLen:[420,455,485,510,530,550,570],
+   stAng:[75.5,75.3,74.8,74.5,73.8,73.5,73.3], htLen:[101,112,127,146,162,181,199],
+   htAng:[70.6,71.5,72.3,72.5,73,73,73.5], cs:[408,408,408,408,408,408,408],
+   wb:[975.5,978,983.7,993.7,997.3,1009.9,1019.4], fc:[579,581.5,587,597,600,613,622],
+   drop:[74,74,72,72,72,72,72], trail:[69.6,63.9,58.9,57.6,58.7,58.7,55.6],
+   so:[683,714,743,766,784,801,820] },
+ { id:"v4rs", tag:"V4RS", name:"Colnago V4Rs", sub:"Colnago 官方图 · 7 码",
+   src:"全码叉偏移 43 mm。厂方不公布轴距/跨高；Trail 为推算值。",
+   sizes:[420,455,485,510,530,550,570],
+   stack:[510,522,539,557,575,593,612], reach:[370,375,383,388,395,403,410],
+   ett:[504,517,535,550,567,586,599], stLen:[420,455,485,510,530,550,570],
+   stAng:[75.5,75,74.5,74,73.5,73,73], htLen:[103,114,130,148,164,181,200],
+   htAng:[70.6,71,71.5,71.8,72.5,72.9,73.1], cs:[408,408,408,408,408,408,408],
+   wb:null, fc:[576,582,591,597,599,608,619],
+   drop:[72,72,72,72,72,72,72], trail:[73.8,71.3,68.1,66.2,61.8,59.2,58.1], so:null },
+ { id:"y1rs", tag:"Y1RS", name:"Colnago Y1Rs", sub:"Colnago 官方 PDF · 5 码",
+   src:"DEFY 双 Y 接头：立管实测角 65°，座管相对立管前移 139/132/126/122/112 mm。轴距为第三方推算。",
+   sizes:["XS","S","M","L","XL"],
+   stack:[495,520,540,565,590], reach:[368,377,386,395,404],
+   ett:[501,521,541,560,584], stLen:null,
+   stAng:[75,74.5,74,73.7,73], htLen:[88.5,108.5,126.5,150.5,176.5],
+   htAng:[70.8,71.9,73,73.5,73.5], cs:[408,408,408,408,408],
+   wb:[974,976,978,987,1003], fc:[577.5,579.5,581,590,606],
+   drop:[74,74,72,72,72], trail:[61,59.5,57.5,57,57], so:null },
+ { id:"reacto", tag:"REACTO", name:"Merida Reacto Gen4/GenV", sub:"Merida 官方表 · 7 码",
+   src:"Gen V 相对 Gen4 只加了 3XS。3XS 的 stack/reach 取自第三方。",
+   sizes:["3XS","XXS","XS","S","M","L","XL"],
+   stack:[512,517,529,542,557,571,593], reach:[373,377,384,390,395,400,409],
+   ett:[506,521,535,545,560,575,590], stLen:[440,470,500,520,540,560,590],
+   stAng:[75.5,74.5,74,74,73.5,73,73], htLen:[100,105,112,128,140,155,175],
+   htAng:[70.5,70.5,72,72.5,73.5,73.5,74], cs:[410,410,410,410,410,410,410],
+   wb:[null,987,984,992,992,1002,1011], fc:[null,583,580,587.4,587.4,597.4,606.4],
+   drop:[70,70,70,66,66,66,66], trail:null, so:[null,746,771,792,810,826,853] },
+ { id:"scultura", tag:"SCULT", name:"Merida Scultura 五代", sub:"Merida 官方表 · 7 码",
+   src:"宣称与 REACTO 同几何，但后下叉 408（vs 410）、座管短 40 mm、XS reach 差 1 mm。",
+   sizes:["3XS","XXS","XS","S","M","L","XL"],
+   stack:[512,517,529,542,557,571,593], reach:[373,377,383,390,395,400,409],
+   ett:[505,520,535,545,560,575,590], stLen:[400,435,458,481,501,521,550],
+   stAng:[75.5,74.5,74,74,73.5,73,73], htLen:[100,105,112,128,140,155,176],
+   htAng:[70.5,70.5,72,72.5,73.5,73.5,74], cs:[408,408,408,408,408,408,408],
+   wb:[979,985,982,989,990,1000,1010], fc:null,
+   drop:[70,70,70,66,66,66,66], trail:null, so:[700,721,745,765,782,800,823] },
+ { id:"tcr", tag:"TCR", name:"Giant TCR 十代 / Propel", sub:"Giant 官方表 · 6 码",
+   src:"TCR 与 Propel 同 stack/reach/轴距；差在 standover（TCR 更低）与 trail（差 1 mm 多）。Propel 跨高未公布。",
+   sizes:["XS","S","M","ML","L","XL"],
+   stack:[517,528,545,562,581,596], reach:[376,383,388,393,402,412],
+   ett:[520,535,550,565,580,600], stLen:[425,445,470,500,530,560],
+   stAng:[74.5,74,73.5,73,73,72.5], htLen:[120,130,145,165,185,200],
+   htAng:[71,72.3,73,73,73,73], cs:[405,405,405,405,405,405],
+   wb:[976,977,980,991,1006,1020], fc:null,
+   drop:[72,70,70,67,67,67], trail:null, so:[703,722,743,771,798,822] },
+ { id:"supersix", tag:"SS EVO", name:"Cannondale SuperSix EVO Gen5", sub:"官方/经销商表 · 8 码",
+   src:"Gen4 → Gen5：全码 stack 降 10 mm、reach 增 4 mm，51 码取消，新增 50/52。轴距原始表不连续，未收录。",
+   sizes:[44,48,50,52,54,56,58,61],
+   stack:[495,508,520,532,545,565,585,615], reach:[373,376,379,383,387,393,398,405],
+   ett:[510,522,529,536,544,560,577,600], stLen:[400,429,448,467,490,510,532,570],
+   stAng:[74.5,74,74,74,74,73.5,73,72.5], htLen:[89,101,114,130,143,154,178,209],
+   htAng:[70.9,71.2,71.2,71.2,71.2,73,73,73], cs:[410,410,410,410,410,410,410,410],
+   wb:null, fc:null, drop:[74,74,74,72,72,72,69,69], trail:null,
+   so:[694,717,733,752,770,790,812,846] }
+];
+
+const BARS = [
+ { id:"roval",   name:"Roval Rapide Cockpit", type:"一体把", reach:75, drop:127, ang:-6,  h:null },
+ { id:"exs",     name:"EXS Aerover",          type:"一体把", reach:70, drop:125, ang:-10, h:35 },
+ { id:"giant",   name:"Giant Contact SLR Aero", type:"弯把", reach:72, drop:125, ang:null, h:null },
+ { id:"canwin",  name:"CANWIN ZEPHYR-SSL",   type:"一体把", reach:75, drop:125, ang:-8,  h:37 },
+ { id:"ganna",   name:"GANNA ANGLE°",        type:"一体把", reach:71, drop:125, ang:-10, h:30 },
+ { id:"theone",  name:"THE ONE Ultra",       type:"一体把", reach:73, drop:120, ang:-7,  h:null },
+ { id:"ccy1",    name:"Colnago CC.Y1",        type:"一体把", reach:null, drop:null, ang:null, h:null },
+ { id:"custom",  name:"自定义",                type:"—",     reach:78, drop:128, ang:-6,  h:null }
+];
+
+const FIELDS = [
+  ["Stack","stack",0],["Reach","reach",0],["ETT","ett",0],
+  ["头管","htLen",0],["HA°","htAng",2],["STA°","stAng",1],
+  ["CS","cs",0],["WB","wb",0],["FC","fc",0],
+  ["drop","drop",0],["Trail","trail",0],["跨高","so",0]
+];
+const libById = id => LIB.find(m => m.id === id);
+
+// ══════════════════ 尺码表弹窗 ══════════════════
+let curModel = "tarmac";
+let szSel = 3;
+
+const mask = document.getElementById("mask");
+const pv = document.getElementById("pv");
+const pctx = pv.getContext("2d");
+
+function fmtNum(v, dec){
+  if (v === null || v === undefined) return "—";
+  if (typeof v === "string") return v;
+  if (dec === 0) return Number.isInteger(v) ? String(v) : v.toFixed(0);
+  return v.toFixed(dec);
+}
+function buildChips(){
+  const host = document.getElementById("libBtns");
+  host.innerHTML = "";
+  LIB.forEach(m=>{
+    const d = document.createElement("span");
+    d.className = "chipbtn";
+    d.innerHTML = "<i>★</i>" + m.tag;
+    d.title = m.name + " · 官方尺码表";
+    d.addEventListener("click", ()=>openSize(m.id));
+    host.appendChild(d);
+  });
+}
+function markRow(){
+  document.querySelectorAll("#geoTable tbody tr").forEach(tr=>{
+    tr.classList.toggle("on", +tr.dataset.i === szSel);
+  });
+}
+function buildTable(){
+  const m = libById(curModel);
+  const t = document.getElementById("geoTable");
+  let h = "<thead><tr><th>码</th>" + FIELDS.map(f=>"<th>"+f[0]+"</th>").join("") + "</tr></thead><tbody>";
+  m.sizes.forEach((s,i)=>{
+    h += "<tr data-i='"+i+"'><td>"+s+"</td>";
+    h += FIELDS.map(f=>{
+      const arr = m[f[1]];
+      return "<td>" + (arr ? fmtNum(arr[i], f[2]) : "—") + "</td>";
+    }).join("");
+    h += "</tr>";
+  });
+  t.innerHTML = h + "</tbody>";
+  t.querySelectorAll("tbody tr").forEach(tr=>{
+    tr.addEventListener("click", ()=>{ szSel = +tr.dataset.i; markRow(); drawSize(szSel); });
+  });
+  document.getElementById("srcNote").textContent = m.src;
+  markRow();
+}
+function drawSize(i){
+  const m = libById(curModel);
+  const dpr = window.devicePixelRatio || 1, W = 340, H = 430;
+  pv.width = W*dpr; pv.height = H*dpr;
+  pv.style.width = W+"px"; pv.style.height = H+"px";
+  pctx.setTransform(dpr,0,0,dpr,0,0);
+  pctx.clearRect(0,0,W,H); pctx.fillStyle="#0d1117"; pctx.fillRect(0,0,W,H);
+  const R = 339, stack = m.stack[i], reach = m.reach[i], htLen = m.htLen[i];
+  const cs = m.cs[i], drop = m.drop[i];
+  const sta = m.stAng[i]*Math.PI/180, ha = m.htAng[i]*Math.PI/180;
+  const fc = m.fc ? m.fc[i] : (m.wb[i] - Math.sqrt(cs*cs - drop*drop));
+  const stLen = m.stLen ? m.stLen[i] : (stack - 70)/Math.sin(sta);
+  const bb={x:0,y:0}, axR={x:-Math.sqrt(Math.max(1,cs*cs-drop*drop)), y:drop}, axF={x:fc, y:drop};
+  const ground = drop - R;
+  const stTop={x:-Math.cos(sta)*stLen, y:Math.sin(sta)*stLen};
+  const postTop={x:-Math.cos(sta)*(stLen+205), y:Math.sin(sta)*(stLen+205)};
+  const htTop={x:reach,y:stack};
+  const htBot={x:htTop.x+Math.cos(ha)*htLen, y:htTop.y-Math.sin(ha)*htLen};
+  const ttST={x:-Math.cos(sta)*stLen*0.965,y:Math.sin(sta)*stLen*0.965};
+  const ssST={x:-Math.cos(sta)*stLen*0.60,y:Math.sin(sta)*stLen*0.60};
+  const minX=axR.x-R-20, maxX=axF.x+R+20, minY=ground-15, maxY=postTop.y+30;
+  const sc=Math.min(W/(maxX-minX), H/(maxY-minY));
+  const offX=(W-(maxX-minX)*sc)/2, offY=(H-(maxY-minY)*sc)/2;
+  const X=p=>(p.x-minX)*sc+offX, Y=p=>(maxY-p.y)*sc+offY;
+  pctx.setLineDash([5,4]); pctx.strokeStyle="#2a333d"; pctx.lineWidth=1;
+  pctx.beginPath(); pctx.moveTo(X({x:minX}),Y({y:ground})); pctx.lineTo(X({x:maxX}),Y({y:ground})); pctx.stroke();
+  pctx.beginPath(); pctx.moveTo(X(axR),Y(axR)); pctx.lineTo(X(axF),Y(axF)); pctx.stroke();
+  pctx.setLineDash([]);
+  for (const c of [axR,axF]){
+    pctx.strokeStyle="#3b4b57"; pctx.lineWidth=1.3;
+    pctx.beginPath(); pctx.arc(X(c),Y(c),R*sc,0,Math.PI*2); pctx.stroke();
+    pctx.strokeStyle="#28323b"; pctx.lineWidth=1;
+    pctx.beginPath(); pctx.arc(X(c),Y(c),311*sc,0,Math.PI*2); pctx.stroke();
+  }
+  pctx.strokeStyle="#9fb3c8"; pctx.lineWidth=1.6; pctx.lineCap="round";
+  const seg=(a,b)=>{pctx.beginPath();pctx.moveTo(X(a),Y(a));pctx.lineTo(X(b),Y(b));pctx.stroke();};
+  seg(bb,stTop); pctx.strokeStyle="#5b6b7a"; seg(stTop,postTop); pctx.strokeStyle="#9fb3c8";
+  seg(ttST,htTop); seg(bb,{x:htBot.x-Math.cos(ha)*25,y:htBot.y+Math.sin(ha)*25});
+  seg(htBot,htTop); seg(bb,axR); seg(ssST,axR); seg(htBot,axF);
+  pctx.strokeStyle="#7ee787"; pctx.lineWidth=3;
+  pctx.beginPath();
+  pctx.moveTo(X({x:postTop.x+95,y:postTop.y-2}),Y({x:postTop.x+95,y:postTop.y-2}));
+  pctx.lineTo(X({x:postTop.x-115,y:postTop.y+6}),Y({x:postTop.x-115,y:postTop.y+6}));
+  pctx.stroke();
+  pctx.fillStyle="#58a6ff"; pctx.beginPath(); pctx.arc(X(bb),Y(bb),3.5,0,Math.PI*2); pctx.fill();
+  pctx.font="11px Consolas, monospace"; pctx.fillStyle="#7d8590";
+  pctx.fillText("Stack "+stack, 8, 16); pctx.fillText("Reach "+reach, 8, 30);
+  pctx.fillText("WB "+(m.wb?m.wb[i]:"—")+"   FC "+fc.toFixed(0), 8, 44);
+  pctx.fillStyle="#ffd33d"; pctx.font="13px Consolas, monospace";
+  pctx.fillText(m.sizes[i]+" 码", W-62, 20);
+  let cap = m.sizes[i]+" 码　STA "+m.stAng[i].toFixed(1)+"°　HA "+m.htAng[i].toFixed(2)+"°";
+  if (m.trail) cap += "　Trail "+m.trail[i];
+  if (m.so) cap += "　跨高 "+m.so[i];
+  document.getElementById("pvcap").textContent = cap;
+}
+function openSize(k){
+  if (k && libById(k)) curModel = k;
+  szSel = Math.floor(libById(curModel).sizes.length/2);
+  document.getElementById("cardTitle").innerHTML =
+    libById(curModel).name + " 几何 <small>· " + libById(curModel).sub + "</small>";
+  mask.classList.add("on");
+  buildTable(); drawSize(szSel);
+}
+function closeSize(){ mask.classList.remove("on"); }
+document.getElementById("closeSz").addEventListener("click", closeSize);
+mask.addEventListener("click", e=>{ if (e.target === mask) closeSize(); });
+document.getElementById("useSz").addEventListener("click", ()=>{
+  const m = libById(curModel);
+  S.cs = m.cs[szSel]; S.drop = m.drop[szSel]; S.tire = 28;
+  S.wb = m.wb && m.wb[szSel] ? m.wb[szSel]
+       : Math.round(m.fc[szSel] + Math.sqrt(S.cs*S.cs - S.drop*S.drop));
+  $("wb").value=S.wb; $("cs").value=S.cs; $("drop").value=S.drop; $("tire").value=28;
+  updateSolve(); persist(); fit(); closeSize();
+});
+document.getElementById("mapSz").addEventListener("click", ()=>{
+  applyBuildModel(curModel, szSel);
+  closeSize();
+});
+buildChips();
+
+
+
+// ══════════════════ 模式切换 ══════════════════
+S.mode = "free";
+S.build = { modelId:"tarmac", sizeIdx:3, cover:10, spacer:20, stemLen:100, stemAng:-6, barId:"roval", reach:75, drop:127, saddleH:720, setback:0 };
+
+function setMode(m){
+  S.mode = m;
+  document.querySelectorAll("[data-mode]").forEach(el=>el.classList.toggle("on", el.dataset.mode===m));
+  document.getElementById("grpBuild").style.display = (m === "build") ? "block" : "none";
+  document.getElementById("grpGen").style.display   = (m === "free")  ? "block" : "none";
+  const free = (m === "free");
+  ["dxfbtn","svgbtn"].forEach(id=>{
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle("muted", !free);
+    el.title = free ? "" : "装车模式请导出 PNG";
+  });
+  const pb = document.getElementById("pngbtn");
+  if (pb) pb.classList.toggle("on", !free);
+  draw();
+}
+document.querySelectorAll("[data-mode]").forEach(el=>{
+  el.addEventListener("click", ()=>setMode(el.dataset.mode));
+});
+
+// ══════════════════ 装车：选择与映射 ══════════════════
+function fillBuildSelects(){
+  const ms = document.getElementById("bModel");
+  ms.innerHTML = LIB.map(m=>`<option value="${m.id}">${m.name}</option>`).join("");
+  ms.value = S.build.modelId;
+  const bs = document.getElementById("bBar");
+  bs.innerHTML = BARS.map(b=>`<option value="${b.id}">${b.name}</option>`).join("");
+  bs.value = S.build.barId;
+  fillSizeSelect();
+}
+const BUILD_IDS = { cover:"bCover", spacer:"bSpacer", stemLen:"bStemLen", stemAng:"bStemAng",
+                    reach:"bReach", drop:"bDrop", saddleH:"bSaddleH", setback:"bSetback" };
+function syncBuildUI(){
+  const ms = document.getElementById("bModel");
+  if (!ms) return;
+  ms.value = S.build.modelId;
+  fillSizeSelect();
+  const bs = document.getElementById("bBar");
+  if (bs) bs.value = S.build.barId;
+  Object.keys(BUILD_IDS).forEach(k=>{
+    const el = document.getElementById(BUILD_IDS[k]);
+    if (el) el.value = S.build[k];
+  });
+}
+function fillSizeSelect(){
+  const m = libById(S.build.modelId);
+  const sel = document.getElementById("bSize");
+  sel.innerHTML = m.sizes.map((s,i)=>`<option value="${i}">${s}</option>`).join("");
+  S.build.sizeIdx = Math.min(S.build.sizeIdx, m.sizes.length-1);
+  sel.value = S.build.sizeIdx;
+}
+function applyBuildModel(id, idx){
+  const m = libById(id);
+  S.build.modelId = id;
+  S.build.sizeIdx = (idx == null) ? Math.floor(m.sizes.length/2) : idx;
+  const i = S.build.sizeIdx;
+  S.cs = m.cs[i]; S.drop = m.drop[i]; S.tire = 28;
+  S.wb = (m.wb && m.wb[i] != null) ? m.wb[i]
+       : Math.round((m.fc && m.fc[i] != null ? m.fc[i] : 580) + Math.sqrt(S.cs*S.cs - S.drop*S.drop));
+  $("wb").value = S.wb; $("cs").value = S.cs; $("drop").value = S.drop; $("tire").value = 28;
+  document.getElementById("bModel").value = id;
+  fillSizeSelect();
+  setMode("build");
+  updateSolve(); persist(); fit(); draw();
+}
+
+// ══════════════════ 装车：几何解算 ══════════════════
+function buildGeo(){
+  const m = libById(S.build.modelId), i = S.build.sizeIdx;
+  const g = geom(), bb = g.bb;
+  const ha = m.htAng[i]*Math.PI/180, sta = m.stAng[i]*Math.PI/180;
+  const htTop = { x: bb.x + m.reach[i], y: bb.y + m.stack[i] };
+  const d = (S.build.cover||0) + (S.build.spacer||0);
+  const P0 = { x: htTop.x - Math.cos(ha)*d, y: htTop.y + Math.sin(ha)*d };
+  const beta = (90 - m.htAng[i] + (S.build.stemAng||0)) * Math.PI/180;
+  const brp = { x: P0.x + Math.cos(beta)*(S.build.stemLen||0), y: P0.y + Math.sin(beta)*(S.build.stemLen||0) };
+  const front = { x: brp.x + (S.build.reach||0), y: brp.y };
+  const dropEnd = { x: brp.x + (S.build.reach||0), y: brp.y - (S.build.drop||0) };
+  const stLen = m.stLen ? m.stLen[i] : (m.stack[i]-70)/Math.sin(sta);
+  const stTop = { x: bb.x - Math.cos(sta)*stLen, y: bb.y + Math.sin(sta)*stLen };
+  const htBot = { x: htTop.x + Math.cos(ha)*m.htLen[i], y: htTop.y - Math.sin(ha)*m.htLen[i] };
+  const ssST  = { x: bb.x - Math.cos(sta)*stLen*0.6, y: bb.y + Math.sin(sta)*stLen*0.6 };
+  return { m, i, bb, ha, sta, htTop, htBot, stTop, ssST, P0, beta, brp, front, dropEnd, g };
+}
+
+function drawBuild(){
+  const B = buildGeo();
+  const s = p => w2s(p);
+  const seg = (a,b,col,w,dash)=>{
+    const A = s(a), C = s(b);
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(C.x,C.y); ctx.stroke(); ctx.setLineDash([]);
+  };
+  // 车架
+  seg(B.bb, B.stTop, "#4d7ea8", 1.8);
+  seg(B.stTop, B.htTop, "#4d7ea8", 1.8);
+  seg(B.bb, B.htBot, "#4d7ea8", 1.8);
+  seg(B.htBot, B.htTop, "#4d7ea8", 1.8);
+  seg(B.bb, B.g.rear, "#4d7ea8", 1.6);
+  seg(B.ssST, B.g.rear, "#4d7ea8", 1.4);
+  seg(B.htBot, B.g.front, "#4d7ea8", 1.6);
+  // 座垫示意
+  const pp = { x: B.stTop.x - Math.cos(B.sta)*205, y: B.stTop.y + Math.sin(B.sta)*205 };
+  seg(pp, B.stTop, "#5b6b7a", 1.4, [5,4]);
+  seg({x:pp.x-110,y:pp.y+4}, {x:pp.x+95,y:pp.y-2}, "#7ee787", 4);
+  // 上盖 + 垫圈（沿转向轴）
+  seg(B.htTop, B.P0, "#8b949e", 2, [4,3]);
+  // 把立
+  seg(B.P0, B.brp, "#ffb020", 4);
+  // 弯把：横把 + 前端 + 下把
+  seg({x:B.brp.x-32,y:B.brp.y}, B.front, "#7ee787", 3);
+  const f = s(B.front), d2 = s(B.dropEnd);
+  ctx.strokeStyle = "#7ee787"; ctx.lineWidth = 3; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(f.x,f.y);
+  ctx.quadraticCurveTo(f.x+7, f.y+(d2.y-f.y)*0.28, d2.x, d2.y);
+  ctx.stroke();
+  // 关键点
+  const dot = (p,col,label,dy)=>{
+    const q = s(p);
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(q.x,q.y,4,0,Math.PI*2); ctx.fill();
+    ctx.font = "11px Consolas, monospace"; ctx.fillStyle = col;
+    ctx.fillText(label, q.x+8, q.y+(dy||-6));
+  };
+  dot(B.brp, "#ffb020", "HBB");
+  dot(B.front, "#7ee787", "弯把前端", 14);
+  dot(B.dropEnd, "#7ee787", "下把", 14);
+  dot({x:B.bb.x, y:B.bb.y}, "#58a6ff", "BB", -8);
+  // 坐垫生物力学点 BRP
+  const H = S.build.saddleH||0, sb = S.build.setback||0;
+  const brpS = { x: B.bb.x - H*Math.cos(B.sta) - sb, y: B.bb.y + H*Math.sin(B.sta) };
+  seg({x:B.bb.x, y:B.bb.y}, brpS, "#ffd33d", 1.2, [4,4]);
+  dot(brpS, "#ffd33d", "BRP", -8);
+  // HBB 到 BB 的虚线
+  seg(B.bb, B.brp, "#ffb020", 1, [3,4]);
+}
+
+function buildStats(){
+  const B = buildGeo();
+  const m = B.m, i = B.i;
+  const bar = BARS.find(b=>b.id===S.build.barId) || {};
+  const H = S.build.saddleH || 0, sb = S.build.setback || 0;
+  // BRP：坐垫生物力学参考点（沿座管轴线至坐高，再叠后移）
+  const brp = { x: -H*Math.cos(B.sta) - sb, y: H*Math.sin(B.sta) };
+  const hbb = { x: B.brp.x - B.bb.x, y: B.brp.y - B.bb.y };
+  const front = { x: B.front.x - B.bb.x, y: B.front.y - B.bb.y };
+  const de = { x: B.dropEnd.x - B.bb.x, y: B.dropEnd.y - B.bb.y };
+  return { B, m, i, bar, H, sb, brp, hbb, front, de,
+           cover: S.build.cover||0, spacer: S.build.spacer||0 };
+}
+function buildReadoutHTML(){
+  const s = buildStats();
+  const f = v => (v>=0?" ":"") + v.toFixed(1);
+  const m = s.m, i = s.i;
+  return (
+    '<div class="t1">' + m.name + ' · ' + m.sizes[i] + '</div>' +
+    '<div class="kv"><span class="k">车架 Stack/Reach</span><span class="v">' + m.stack[i] + ' / ' + m.reach[i] + '</span></div>' +
+    '<div class="kv"><span class="k">座舱</span><span class="v">' + (s.bar.name||"—") + '</span></div>' +
+    '<div class="kv"><span class="k">弯把 R / D</span><span class="v">' + (S.build.reach||0) + ' / ' + (S.build.drop||0) + '</span></div>' +
+    '<div class="kv"><span class="k">把立</span><span class="v">' + (S.build.stemLen||0) + ' mm  ' + (S.build.stemAng||0) + '°</span></div>' +
+    '<div class="kv"><span class="k">垫圈（含上盖）</span><span class="v">' + (s.cover+s.spacer) + ' mm</span></div>' +
+    '<div class="sep"></div>' +
+    '<div class="kv"><span class="k">BRP 坐垫</span><span class="big2">' + f(s.brp.x) + ', ' + f(s.brp.y) + '</span></div>' +
+    '<div class="kv"><span class="k">HBB 把位</span><span class="big">' + f(s.hbb.x) + ', ' + f(s.hbb.y) + '</span></div>' +
+    '<div class="kv"><span class="k">弯把前端</span><span class="v">' + f(s.front.x) + ', ' + f(s.front.y) + '</span></div>' +
+    '<div class="kv"><span class="k">下把末端</span><span class="v">' + f(s.de.x) + ', ' + f(s.de.y) + '</span></div>' +
+    '<div class="sep"></div>' +
+    '<div class="kv"><span class="k">坐高 / 后移</span><span class="v">' + s.H + ' / ' + (-s.brp.x).toFixed(1) + '</span></div>' +
+    '<div class="kv"><span class="k">坐垫高差（− HBB）</span><span class="v">' + (s.brp.y - s.hbb.y).toFixed(1) + ' mm</span></div>' +
+    '<div class="kv"><span class="k">跨高 / Trail</span><span class="v">' + (m.so?m.so[i]:"—") + ' / ' + (m.trail?m.trail[i]:"—") + '</span></div>'
+  );
+}
+function statsLines(){
+  const s = buildStats();
+  const f = v => (v>=0?" ":"") + v.toFixed(1);
+  const m = s.m, i = s.i;
+  return [
+    m.name + "  " + m.sizes[i] + " 码",
+    "车架  Stack " + m.stack[i] + "   Reach " + m.reach[i],
+    "座舱  " + (s.bar.name||"—") + "   R" + (S.build.reach||0) + " / D" + (S.build.drop||0),
+    "把立  " + (S.build.stemLen||0) + " mm " + (S.build.stemAng||0) + "°   垫圈 " + (s.cover+s.spacer) + " mm",
+    "------------------------------",
+    "BRP 坐垫    " + f(s.brp.x) + ", " + f(s.brp.y),
+    "HBB 把位    " + f(s.hbb.x) + ", " + f(s.hbb.y),
+    "弯把前端    " + f(s.front.x) + ", " + f(s.front.y),
+    "下把末端    " + f(s.de.x) + ", " + f(s.de.y),
+    "------------------------------",
+    "坐高 " + s.H + "   后移 " + (-s.brp.x).toFixed(1) + "   叠差 " + (s.brp.y-s.hbb.y).toFixed(1),
+    "跨高 " + (m.so?m.so[i]:"—") + "   Trail " + (m.trail?m.trail[i]:"—") + "   （五通为原点）"
+  ];
+}
+
+// ══════════════════ 装车：面板事件 ══════════════════
+function bindBuild(){
+  const rb = (id, key, isInt)=>{
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", ()=>{
+      const v = parseFloat(el.value);
+      if (isNaN(v)) return;
+      S.build[key] = isInt ? Math.round(v) : v;
+      persist(); draw();
+    });
+  };
+  rb("bCover","cover"); rb("bSpacer","spacer"); rb("bStemLen","stemLen");
+  rb("bStemAng","stemAng"); rb("bReach","reach"); rb("bDrop","drop");
+  rb("bSaddleH","saddleH"); rb("bSetback","setback");
+
+  document.getElementById("bModel").addEventListener("change", e=>{
+    applyBuildModel(e.target.value, null);
+  });
+  document.getElementById("bSize").addEventListener("change", e=>{
+    applyBuildModel(S.build.modelId, +e.target.value);
+  });
+  document.getElementById("bBar").addEventListener("change", e=>{
+    S.build.barId = e.target.value;
+    const b = BARS.find(x=>x.id===S.build.barId);
+    if (b && b.reach != null){ S.build.reach = b.reach; document.getElementById("bReach").value = b.reach; }
+    if (b && b.drop  != null){ S.build.drop  = b.drop;  document.getElementById("bDrop").value  = b.drop; }
+    if (b && b.ang   != null){ S.build.stemAng = b.ang; document.getElementById("bStemAng").value = b.ang; }
+    persist(); draw();
+  });
+}
+bindBuild();
+fillBuildSelects();
+
+
+const KEY = "frameGeo.v1";
+function persist(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify({
+      S:{ tire:S.tire, wb:S.wb, cs:S.cs, drop:S.drop },
+      build:S.build,
+      entities:S.entities
+    }));
+  }catch(e){}
+}
+function restore(){
+  try{
+    const raw = localStorage.getItem(KEY); if (!raw) return;
+    const o = JSON.parse(raw);
+    if (o.S){
+      if (o.S.tire!==undefined) S.tire = o.S.tire;
+      if (o.S.wb!==undefined)   S.wb   = o.S.wb;
+      if (o.S.cs!==undefined)   S.cs   = o.S.cs;
+      if (o.S.drop!==undefined) S.drop = o.S.drop;
+      $("tire").value = S.tire; $("wb").value = S.wb;
+      $("cs").value = S.cs; $("drop").value = S.drop;
+    }
+    if (Array.isArray(o.entities)) S.entities = o.entities;
+    if (o.build && typeof o.build === "object"){
+      Object.assign(S.build, o.build);
+      if (typeof syncBuildUI === "function") syncBuildUI();
+    }
+  }catch(e){}
+}
+
+restore();
+syncGenRows();
+updateSolve();
+resize();
+fit();
+</script>
+</body>
+</html>
