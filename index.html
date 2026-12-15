@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Frame Geo 3 · 车架几何台</title>
+<title>跨高版 · Frame Geo 4 · 车架几何台</title>
 <style>
 :root{--ink:#202429;--sub:#646c74;--muted:#8c9399;--line:#e0e3e6;--bg:#f6f7f8;--fire:#e74b17;--orange:#ed501c;--pale:#fff0e9;--violet:#7252bf;--side:316px;--pad:22px;--font:"Segoe UI","Microsoft YaHei",sans-serif;--num:"Bahnschrift","Segoe UI","Microsoft YaHei",sans-serif}
 *{box-sizing:border-box}
@@ -259,6 +259,52 @@ dd{font-weight:500;text-align:right}
  #dimkinds,#selectedBar{top:87px}
 }
 
+
+/* 讲解模式：参数名后的小问号 + 悬浮说明 */
+.qtip{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-left:5px;border:1px solid #ccd3d9;border-radius:50%;color:#7f8890;font:700 10px/1 var(--num);cursor:help;vertical-align:1px;user-select:none;letter-spacing:0}
+.qtip:hover,.qtip.on{border-color:var(--orange);color:var(--orange);background:var(--pale)}
+#qtipBox{position:fixed;z-index:80;width:max-content;max-width:250px;padding:9px 12px;border-radius:9px;background:#22282e;color:#eef2f5;font:12px/1.62 var(--font);box-shadow:0 8px 24px #0d1a2638;pointer-events:none;opacity:0;transition:opacity .12s}
+#qtipBox.on{opacity:1}
+body[data-mode=build] #dims{grid-template-columns:1.28fr 1.28fr .91fr .88fr 1.04fr}
+body[data-mode=build] .metric{padding-inline:clamp(9px,1.55vw,28px)}
+body[data-mode=build] .metric:first-child{padding-left:0}
+#soMetric{display:flex;align-items:flex-start;flex-direction:column;height:auto;gap:0;border-radius:0;text-align:left;color:#006965;padding-right:0}
+#soMetric:hover{background:#eff8f6}
+.soCaption{font:500 12px var(--font);color:#126d69}
+#soMetric small{display:inline-block;vertical-align:3px;font:500 11px var(--font);letter-spacing:0;background:#e5f4f0;border-radius:4px;padding:2px 5px;margin-left:8px}
+#soMetric .tight,#gapText.tight{background:#fff0e5;color:#ab3a0b}
+.soIntro,#gapText{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.soIntro{font-size:15px;margin-bottom:16px}
+.soIntro span{font:500 16px var(--num);color:#006965}
+#gapText{padding:10px 12px;color:#005e59;background:#ebf6f4;margin:13px 0;border-radius:6px;font-weight:600}
+#soSizes{overflow:auto;margin-bottom:12px}
+.soNotes summary{cursor:pointer;color:#006965;font-weight:600;line-height:2}
+#dialogBody .note a{color:#006965;text-decoration:none}
+#dialogBody .note a:hover{text-decoration:underline}
+#soSizes table{min-width:0;width:100%}
+#soSizes :is(th,td){padding:8px 5px;text-align:right;font-size:13px}
+#soSizes :is(th,td):first-child{text-align:left}
+#soSizes .active,#geoTable :is(td,th):nth-child(4){color:#006965;background:#e9f6f3;font-weight:600}
+#geoTable tr.on td:nth-child(4){box-shadow:inset 0 -2px #00827b}
+#teach.on{background:#e4f5f1;color:#006965}
+@media(max-width:1270px){
+ body[data-mode=build] .metric{padding-inline:9px}
+ .soCaption span{display:none}
+ #teach{font-size:0;gap:0}
+ #soMetric small{margin-left:4px;padding-inline:3px}
+}
+@media(max-width:1100px){#layers{font-size:0;gap:0}}
+@media(max-width:950px){#teach{display:none}}
+@media(max-width:700px){
+ body[data-mode=build] #dims{grid-template-columns:1fr 1fr;row-gap:8px}
+ body[data-mode=build] .metric:nth-child(3){padding-left:0}
+ #soMetric{grid-column:1/-1;flex-direction:row;align-items:center;gap:10px;border:none;border-top:1px solid #e4e8ec;padding:7px 0 0}
+ #soMetric .value{margin:0;font-size:16px}
+ #soMetric small{vertical-align:1px;margin-left:8px}
+ .soCaption span{display:inline}
+ #soSizes :is(th,td){font-size:11px;padding:7px 3px}
+}
+
 </style>
 </head>
 <body data-mode="build">
@@ -349,12 +395,13 @@ dd{font-weight:500;text-align:right}
           <button id="redo" data-icon="redo" title="重做 (Ctrl+Y)"></button>
         </div>
         <div class="box tools">
+          <button id="teach" data-icon="help" title="讲解模式">讲解</button>
           <button id="compare" class="build" data-icon="compare" title="将当前装车方案设为对比基准">对比</button>
           <button id="guide" class="build" data-icon="line" title="辅助线 (L) · Shift 锁定水平、垂直或 45°">辅助线</button>
           <button id="measure" class="build" data-icon="ruler" title="两点测量 (M)">测量</button>
           <button id="gridBtn" class="free" data-icon="magnet" title="端点及 10 mm 网格吸附 (A)">吸附</button>
           <button id="pan" data-icon="hand" title="拖动画布 (空格)"></button>
-          <button id="layers" data-icon="layers" data-menu="layerMenu" title="显示图层"></button>
+          <button id="layers" data-icon="layers" data-menu="layerMenu" title="显示图层">图层</button>
         </div>
       </div>
       <div id="dimkinds" class="box tools float" hidden>
@@ -391,12 +438,14 @@ dd{font-weight:500;text-align:right}
   <label><input type="checkbox" id="showWheels">轮组</label>
   <label><input type="checkbox" id="showDims">几何尺寸</label>
   <label><input type="checkbox" id="showTags">参考点标注</label>
+  <label><input type="checkbox" id="explain">讲解模式</label>
   <label class="build"><input type="checkbox" id="triangle">BB / BRP / HB 连线</label>
   <label class="build"><input type="checkbox" id="wire">车架中心线视图</label>
   <label class="build"><input type="checkbox" id="overlay">叠加自由设计图形</label>
   <button class="build" id="clearGuides" data-icon="trash">清空辅助线</button>
   <div class="build" id="fadeRow"><label for="fade">整车不透明度 <output id="fadeValue"></output></label><input id="fade" type="range" min="0" max="100" value="26"></div>
 </div>
+<div id="qtipBox" role="tooltip" hidden></div>
 <dialog id="modal">
   <article>
     <div class="modHead"><h2 id="dialogTitle"></h2><button id="closeDialog" class="square" data-icon="x" title="关闭"></button></div>
@@ -417,7 +466,7 @@ const STYLES = {
 
 const LIB = [
  { id:"tarmac", tag:"SL8", name:"Tarmac SL8 / SL9", sub:"Specialized 官方表 · 7 码",
-   src:"SL8 与 SL7 同几何；SL9 同 SL8，仅 54 码改了叉偏移与头管角。",
+   src:"侧投影按 SL8 照片描绘，接点与管型为估绘。SL8 与 SL7 同几何；SL9 同 SL8，仅 54 码改了叉偏移与头管角。",
    sizes:[44,49,52,54,56,58,61],
    stack:[501,514,527,544,565,591,612], reach:[366,375,380,384,395,402,408],
    ett:[496,509,531,541,563,577,595], stLen:[433,445,456,473,494,515,545],
@@ -433,11 +482,11 @@ const LIB = [
    ett:[503,514,530,544,564,578,595], stLen:[420,455,485,510,530,550,570],
    stAng:[75.5,75.3,74.8,74.5,73.8,73.5,73.3], htLen:[101,112,127,146,162,181,199],
    htAng:[70.6,71.5,72.3,72.5,73,73,73.5], cs:[408,408,408,408,408,408,408],
-   wb:[975.5,978,983.7,993.7,997.3,1009.9,1019.4], fc:[579,581.5,587,597,600,613,622],
+   wb:[975.5,978,983.7,993.7,997.3,1009.9,1019.4], fc:[579,581.5,586.5,596.5,600,612.5,622],
    drop:[74,74,72,72,72,72,72], trail:[69.6,63.9,58.9,57.6,58.7,58.7,55.6],
    so:[683,714,743,766,784,801,820] },
  { id:"v4rs", tag:"V4RS", name:"Colnago V4Rs", sub:"Colnago 官方图 · 7 码",
-   src:"全码叉偏移 43 mm。厂方不公布轴距/跨高；Trail 为推算值。",
+   src:"全码叉偏移 43 mm。本表未列轴距和跨高；Trail 为推算值。",
    sizes:[420,455,485,510,530,550,570],
    stack:[510,522,539,557,575,593,612], reach:[370,375,383,388,395,403,410],
    ett:[504,517,535,550,567,586,599], stLen:[420,455,485,510,530,550,570],
@@ -446,7 +495,7 @@ const LIB = [
    wb:null, fc:[576,582,591,597,599,608,619],
    drop:[72,72,72,72,72,72,72], trail:[73.8,71.3,68.1,66.2,61.8,59.2,58.1], so:null },
  { id:"y1rs", tag:"Y1RS", name:"Colnago Y1Rs", sub:"Colnago 官方 PDF · 5 码",
-   src:"DEFY 双 Y 接头：立管实测角 65°，座管相对立管前移 139/132/126/122/112 mm。轴距为第三方推算。",
+   src:"DEFY 双 Y 接头：立管实测角 65°，座管相对立管前移 139/132/126/122/112 mm。轴距为第三方推算，跨高按侧影估算。",
    sizes:["XS","S","M","L","XL"],
    stack:[495,520,540,565,590], reach:[368,377,386,395,404],
    ett:[501,521,541,560,584], stLen:null,
@@ -455,14 +504,14 @@ const LIB = [
    wb:[974,976,978,987,1003], fc:[577.5,579.5,581,590,606],
    drop:[74,74,72,72,72], trail:[61,59.5,57.5,57,57], so:null },
  { id:"reacto", tag:"REACTO", name:"Merida Reacto Gen4/GenV", sub:"Merida 官方表 · 7 码",
-   src:"Gen V 相对 Gen4 只加了 3XS。3XS 的 stack/reach 取自第三方。",
+   src:"3XS 按 2027 Reacto 9000 几何表补录，轴距 981、跨高 727 mm。",
    sizes:["3XS","XXS","XS","S","M","L","XL"],
    stack:[512,517,529,542,557,571,593], reach:[373,377,384,390,395,400,409],
    ett:[506,521,535,545,560,575,590], stLen:[440,470,500,520,540,560,590],
    stAng:[75.5,74.5,74,74,73.5,73,73], htLen:[100,105,112,128,140,155,175],
    htAng:[70.5,70.5,72,72.5,73.5,73.5,74], cs:[410,410,410,410,410,410,410],
-   wb:[null,987,984,992,992,1002,1011], fc:[null,583,580,587.4,587.4,597.4,606.4],
-   drop:[70,70,70,66,66,66,66], trail:null, so:[null,746,771,792,810,826,853] },
+   wb:[981,987,984,992,992,1002,1011], fc:[null,583,580,587.4,587.4,597.4,606.4],
+   drop:[70,70,70,66,66,66,66], trail:null, so:[727,746,771,792,810,826,853] },
  { id:"scultura", tag:"SCULT", name:"Merida Scultura 五代", sub:"Merida 官方表 · 7 码",
    src:"宣称与 REACTO 同几何，但后下叉 408（vs 410）、座管短 40 mm、XS reach 差 1 mm。",
    sizes:["3XS","XXS","XS","S","M","L","XL"],
@@ -473,22 +522,22 @@ const LIB = [
    wb:[979,985,982,989,990,1000,1010], fc:null,
    drop:[70,70,70,66,66,66,66], trail:null, so:[700,721,745,765,782,800,823] },
  { id:"tcr", tag:"TCR", name:"Giant TCR 十代 / Propel", sub:"Giant 官方表 · 6 码",
-   src:"TCR 与 Propel 同 stack/reach/轴距；差在 standover（TCR 更低）与 trail（差 1 mm 多）。Propel 跨高未公布。",
+   src:"本条轴距、下沉和跨高按 Giant TCR Advanced 2（2025）表。请勿将 TCR 跨高套用到 Propel。",
    sizes:["XS","S","M","ML","L","XL"],
    stack:[517,528,545,562,581,596], reach:[376,383,388,393,402,412],
    ett:[520,535,550,565,580,600], stLen:[425,445,470,500,530,560],
    stAng:[74.5,74,73.5,73,73,72.5], htLen:[120,130,145,165,185,200],
    htAng:[71,72.3,73,73,73,73], cs:[405,405,405,405,405,405],
    wb:[976,977,980,991,1006,1020], fc:null,
-   drop:[72,70,70,67,67,67], trail:null, so:[703,722,743,771,798,822] },
+   drop:[72,69.5,69.5,67,67,67], trail:null, so:[703,722,743,771,798,822] },
  { id:"supersix", tag:"SS EVO", name:"Cannondale SuperSix EVO Gen5", sub:"官方/经销商表 · 8 码",
-   src:"Gen4 → Gen5：全码 stack 降 10 mm、reach 增 4 mm，51 码取消，新增 50/52。轴距原始表不连续，未收录。",
+   src:"Gen4 → Gen5：全码 stack 降 10 mm、reach 增 4 mm，51 码取消，新增 50/52。轴距按 Gen 5 数据表补录。54 到 56 码头管角与前叉偏移变化，轴距随之缩短。",
    sizes:[44,48,50,52,54,56,58,61],
    stack:[495,508,520,532,545,565,585,615], reach:[373,376,379,383,387,393,398,405],
    ett:[510,522,529,536,544,560,577,600], stLen:[400,429,448,467,490,510,532,570],
    stAng:[74.5,74,74,74,74,73.5,73,72.5], htLen:[89,101,114,130,143,154,178,209],
    htAng:[70.9,71.2,71.2,71.2,71.2,73,73,73], cs:[410,410,410,410,410,410,410,410],
-   wb:null, fc:null, drop:[74,74,74,72,72,72,69,69], trail:null,
+   wb:[980,985,993,1002,1010,995,1007,1024], fc:null, drop:[74,74,74,72,72,72,69,69], trail:null,
    so:[694,717,733,752,770,790,812,846] }
 ];
 
@@ -507,7 +556,7 @@ const FIELDS = [
   ["Stack","stack",0],["Reach","reach",0],["ETT","ett",0],
   ["头管","htLen",0],["HA°","htAng",2],["STA°","stAng",1],
   ["CS","cs",0],["WB","wb",0],["FC","fc",0],
-  ["drop","drop",0],["Trail","trail",0],["跨高","so",0]
+  ["drop","drop",0],["Trail","trail",0],["跨高 SO","so",0]
 ];
 const libById = id => LIB.find(m => m.id === id);
 
@@ -555,9 +604,10 @@ const shapes={
  tcr:     [.93,10,22,17,29,40,40],
  supersix:[.69,10,26,20,39,50,50]
 };
-FIELDS.splice(3,0,['立管 ST','stLen',1]);
-const S={guides:[],tire:32,wb:980,cs:408,drop:72,mode:'build',build:makeBuild(),ref:null,entities:[],id:1,tool:'line',dimKind:'aligned',style:'solid',snapGrid:true,ortho:false,selected:null,cur:null,measure:null,lastPt:null,picking:false,snapPt:null,mouse:{x:0,y:0},origin:{x:0,y:0},scale:.5};
-const layers={showGrid:true,showWheels:true,showTags:true,showDims:true,wire:false,overlay:false,triangle:true};
+FIELDS.splice(2,0,FIELDS.pop());
+FIELDS.splice(4,0,['立管 ST','stLen',1]);
+const S={inseam:null,soMeasures:{},guides:[],tire:32,wb:980,cs:408,drop:72,mode:'build',build:makeBuild(),ref:null,entities:[],id:1,tool:'line',dimKind:'aligned',style:'solid',snapGrid:true,ortho:false,selected:null,cur:null,measure:null,lastPt:null,picking:false,snapPt:null,mouse:{x:0,y:0},origin:{x:0,y:0},scale:.5};
+const layers={showGrid:true,showWheels:true,showTags:true,showDims:true,explain:false,wire:false,overlay:false,triangle:true};
 let bikeOpacity=26;
 const cv=$('cv'),wrap=$('cvwrap'),hud=$('hud'),modal=$('modal');
 let ctx=cv.getContext('2d'), W=0,H=0,fitScale=.5,autoFit=true,raf=0,noticeTimer;
@@ -570,8 +620,8 @@ function frameProps(b){
  const m=libById(b.modelId),i=b.sizeIdx;
  const f=Object.fromEntries(['stack','reach','htLen','htAng','stAng','stLen','cs','drop','wb','fc','trail','so','ett'].map(k=>[k,m[k]?.[i]??null]));
  if(b.custom){Object.assign(f,b.custom);f.fc=f.trail=f.so=f.ett=null}
- f.estimate=f.wb==null?(f.fc==null?'fallback':'fc'):'';
- f.wb??=Math.round(Math.sqrt(f.cs**2-f.drop**2)+(f.fc??580));
+ f.estimate=m.id==='y1rs'&&!b.custom?'third':f.wb==null?(f.fc==null?'fallback':'fc'):'';
+ f.wb??=Math.round(Math.sqrt(f.cs**2-f.drop**2)+(f.fc==null?580:Math.sqrt(f.fc**2-f.drop**2)));
  f.estimatedST=f.stLen==null||!!b.custom?.stEstimated;
  f.stLen??=(f.stack-70)/Math.sin(rad(f.stAng));
  // 未注明量法时沿用 v2 的 C–T 解读。上管与后上叉接点是独立的示意值。
@@ -579,7 +629,7 @@ function frameProps(b){
  f.ttInset=b.custom?.ttInset??+(f.stLen*.035).toFixed(2);
  f.stTopLen=f.stLen+(f.stBasis==='cc'?f.ttInset:0);
  f.ttAt=f.stTopLen-f.ttInset;
- f.stayAt=b.custom?.stayAt??+(f.stTopLen*shapes[m.id][0]).toFixed(2);
+ f.stayAt=b.custom?.stayAt??+(m.id==="tarmac"?Math.max(f.stTopLen*.5,f.stTopLen-130):Math.max(f.stTopLen*.48,f.stTopLen-({v5rs:84,v4rs:88,y1rs:104,reacto:154,scultura:99,tcr:39,supersix:158})[m.id])).toFixed(2);
  f.stSource=f.estimatedST?'估算':f.stLen===m.stLen?.[i]?'原表':'自定义';
  return {...f,m,i,size:m.sizes[i]};
 }
@@ -617,6 +667,8 @@ function extent(design=free(),B=design?null:buildGeo()){
    include(shifted(T.stTop),12);include(shifted(T.htTop),40);include(shifted(T.P0),12);
    include(shifted(T.g.rear),T.g.R);include(shifted(T.g.front),T.g.R);
   }
+  // 同一胎宽及常规装车范围下，切换尺码共用视窗，固定后轴与轮径。前轴按 WB 定位。
+  x2=Math.max(x2,1024+g.R);y2=Math.max(y2,660,B.b.saddleH-55);
   bike(B);
   if(S.ref){const T=buildGeo(S.ref);bike(T,add(B.bb,-T.bb.x,-T.bb.y))}
  }
@@ -658,6 +710,7 @@ function draw(){
  liveUI();
 }
 function renderScene(output=false){
+ EX.labels=[];EX.card=null;
  ctx.fillStyle='#f7f8f9';ctx.fillRect(0,0,W,H);
  const g=geom();
  if(layers.showGrid)grid();
@@ -669,10 +722,11 @@ function renderScene(output=false){
   if(layers.triangle&&(output||!S.measure))contactTriangle(B);
   if(layers.showDims&&(output||!S.measure))dimensions(g,B,output);
   drawGuides(B);if(layers.showTags)tags(g,B,output);
+  if(layers.explain&&!output)drawExplain(B,g);
  }else{
   freeRef(g);if(layers.showDims&&(output||!S.measure))dimensions(g,null,output);if(layers.showTags)tags(g);
  }
- if(free())drawEntities();
+ if(free()){drawEntities();if(layers.explain&&!output)drawExplain(null,g)}
  if(!output){drawGrips();drawCurrent();previewDim();drawMeasure();drawSnap()}
 }
 
@@ -693,17 +747,17 @@ function grid(){
   let d=10;while(d*S.scale<4.3)d*=2;
   for(let i=Math.ceil(start.x/d);i<=Math.floor(end.x/d);i++){
    const x=Math.round(w2s(pt(i*d,0)).x)+.5;
-   segment(pt(x,0),pt(x,H),i*d%100===0?'#d5dbe0':'#e9edf0',1);
+   segment(pt(x,0),pt(x,H),i*d%100===0?'#c3ccd4':'#dfe5ea',1);
   }
   for(let j=Math.ceil(start.y/d);j<=Math.floor(end.y/d);j++){
    const y=Math.round(w2s(pt(0,j*d)).y)+.5;
-   segment(pt(0,y),pt(W,y),j*d%100===0?'#d5dbe0':'#e9edf0',1);
+   segment(pt(0,y),pt(W,y),j*d%100===0?'#c3ccd4':'#dfe5ea',1);
   }
  }else{
   let d=50;while(d*S.scale<15)d*=2;while(d*S.scale>30)d/=2;
-  ctx.fillStyle='#dce0e3';
+  ctx.fillStyle='#bcc6cf';
   for(let i=Math.ceil(start.x/d);i<=Math.floor(end.x/d);i++)for(let j=Math.ceil(start.y/d);j<=Math.floor(end.y/d);j++){
-   const a=w2s(pt(i*d,j*d));ctx.fillRect(Math.round(a.x)-.3,Math.round(a.y)-.3,1.3,1.3);
+   const a=w2s(pt(i*d,j*d));ctx.fillRect(Math.round(a.x)-.7,Math.round(a.y)-.7,1.5,1.5);
   }
  }
 }
@@ -739,6 +793,7 @@ function tagText(x,y,text,color='#414850',size=12,bg='#f7f8f9'){
  const w=ctx.measureText(text).width;
  if(x<0||x>W||y<0||y>H){ctx.restore();return}
  x=clamp(x,w/2+6,W-w/2-6);y=clamp(y,11,H-11);
+ if(layers.explain)EX.labels.push({x:x-w/2-4,y:y-size/2-3,w:w+8,h:size+6});
  if(bg){ctx.fillStyle=bg;ctx.fillRect(x-w/2-4,y-size/2-3,w+8,size+6)}
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,x,y+1);ctx.restore();
 }
@@ -797,7 +852,13 @@ function paintBike(B,project,sc,wire=false,mini=false){
  }
  function wheel(p,depth){
   const r=311-depth,at=(l,t)=>polar(p,l,t);
-  for(let j=0;j<24;j++){
+  if(id==='tarmac'){
+   const groups=p===rear?8:7;
+   for(let j=0;j<groups;j++){
+    const a=tau*j/groups+(p===rear?.11:0);
+    for(const k of [-1,0,1])segment(at(23,a-k*.94),at(r+1,a+k*.21),metal,Math.max(1.35,.85/sc));
+   }
+  }else for(let j=0;j<24;j++){
    const a=tau*(j+.5)/24;
    segment(at(22,a+([1,-1,-1,1][j%4])*1.12),at(r+1,a),metal,Math.max(1.35,.85/sc));
   }
@@ -811,7 +872,7 @@ function paintBike(B,project,sc,wire=false,mini=false){
   disk(p,22,carbon);
  }
  function transmission(){
-  const a=add(rear,-19,-54),d=add(rear,18,-122);
+  const a=add(rear,-19,-54),d=id==='tarmac'?add(rear,32,-141):add(rear,18,-122);
   disk(rear,57,metal);
   for(let j=0;j<6;j++)ring(rear,55-5.6*j,2,carbon);
   segment(add(rear,0,31),add(bb,0,105),trim,4.6);
@@ -825,60 +886,6 @@ function paintBike(B,project,sc,wire=false,mini=false){
   }
   segment(bb,add(bb,-166,16),trim,22);
  }
- function stays(join){
-  const F=axis(axle,htBot),C=axis(rear,bb),U=axis(rear,join),s=aero?1.32:id==='tcr'?.84:1;
-  fill(path(F(0,12),[F(.19,21),F(.6,14*s),F(.87,25*s)],[F(.97,29*s),Ht(0,31),Ht(0,30,2)],Ht(0,-26,2),
-   [F(.81,-22*s),F(.5,-13*s),F(.16,-8)],[F(.06,-8),F(.02,-15),F(0,-13)],[F(0,-12,-17),F(0,12,-16),F(0,12)]));
-  fill(path(C(0,11),[C(.4,9),C(.75,9*s),C(1,28)],C(1,-27),[C(.67,-11*s),C(.39,-8),C(.1,-10)],[C(0,-15),C(0,-12,-11),C(0,11,-10)]));
-  fill(path(U(0,10),[U(.3,9),U(.8,6*s),U(.92,11*s)],[U(.98,14*s),U(.99,24),U(1,24)],U(1,-19),
-    [U(.86,-8*s),U(.66,-6*s),U(.12,-6)],[U(.02,-6),U(0,-13),U(0,10)]));
- }
- function frame(){
-  // Y1 的折角只体现在外壳上，尺寸、吸附点和导出中心线仍以有效立管轴为准。
-  const bent=id==='y1rs'&&(!b.custom||B.f.estimatedST&&Math.abs(B.f.stayAt/B.f.stTopLen-.79)<.001&&Math.abs(B.f.ttInset/B.f.stTopLen-.035)<.001);
-  const joint=bent?add(bb,-Math.cos(rad(65))*B.f.stayAt,Math.sin(rad(65))*B.f.stayAt):ssST;
-  const crown=bent?add(stTop,27,12):stTop;
-  const tt=bent?add(crown,8,-15):ttST;
-  const cap=add(seat,Math.cos(B.sta)*38,-Math.sin(B.sta)*38),post=axis(crown,cap);
-  const T=axis(tt,htTop),D=axis(bb,Ht(0,0,Math.min(B.f.htLen*.39,dw+10+(id==='supersix'?14:0))));
-  const w=sw-4;
-  fill(path(post(0,w,-5),post(.9,w-1),[post(1,w),post(1,6,6)],post(1,-11,6),post(0,-w,-5)),dark);
-  stays(joint);
-  const h=Ht;
-  const neck=path(h(1,hw),h(1,-23),[h(1,-30,-2),h(.87,-30),h(.7,-27)],
-   [h(.48,-23),h(.29,-22),h(0,-26)],h(0,29),
-   [h(.28,hw+2),h(.56,hw-6),h(1,hw)]);
-  fill(neck);
-  // 后薄前厚的上管及下管分开绘制，头管内角平滑过渡。
-  fill(path(T(0,tw),[T(.27,tw-1),T(.69,tw-4),T(.83,tw-6)],
-   [T(.92,tw-8),h(1,37,3),h(1,22)],h(.64,hw-3),
-   [h(1,hw+2,-18),T(.84,-tw-6),T(.72,-tw-4)],
-   [T(.52,-tw),T(.20,-tw),T(.09,-tw)],
-   [T(0,-tw),T(0,-tw-33)],T(0,tw)));
-  fill(path(D(0,dw+9),[D(.22,dw+3),D(.4,dw),D(.75,dw)],
-   [D(.91,dw),h(.34,hw-4),h(.55,hw-7)],h(.61,hw-10),h(0,15),
-   [h(0,52),D(.85,-dw),D(.69,-dw)],[D(.37,-dw),D(.16,-dw-5),D(.05,-dw-10)],
-   [D(0,-dw-13),D(0,-20,-30),D(0,0,-30)]));
-  if(bent){
-   const bend=add(crown,20,-61),U=axis(bb,joint),V=axis(joint,bend),P=axis(bend,crown);
-   fill(path(U(0,29),[U(.24,12),U(.63,7),U(.97,27)],V(0,24),V(.9,20),
-    P(0,23),P(1,22),P(1,-22),P(0,-37),V(1,-26),[V(.27,-24),U(1,-24),U(.85,-29)],
-    [U(.56,-39),U(.27,-39),U(.03,-31)]));
-  }else{
-   fill(path(St(1,sw),St(1,-sw),[St(.79,-sw+1),St(.36,-sw),St(.2,-sw-4)],
-     [St(.10,-sw-7),St(.09,-sw-26),St(0,-sw-30)],St(0,26),
-     [St(.25,9),St(.4,sw-4),St(.56,sw)],[St(.74,sw+3),St(.93,sw),St(1,sw)]));
-  }
-  disk(bb,34,carbon);
-  segment(h(0,30),h(0,-26),fog,2.5);
-  segment(post(0,w+3),post(0,-w-3),metal,2);
-  ctx.save();ctx.translate(brp.x,brp.y);
-  stroke(new Path2D('M-86 -6 C-51 -11 -64 -35 -27 -35 L38 -35 C73 -35 65 -21 108 -16'),dark,6);
-  segment(pt(cap.x-brp.x,cap.y-brp.y),pt(0,-37),dark,14);
-  svg('M-23 -32 L17 -31 25 -37 12 -46 -18 -45Z',dark);
-  svg('M-103 13 Q-94 16 -73 10 Q-33 -1 0 0 L118 -1 C146 -2 151 -13 140 -16 C127 -20 47 -15 12 -18 Q-22 -22 -35 -17 C-62 -6 -120 -10 -103 13Z',dark);
-  ctx.restore();
- }
  function cockpit(){
   const C=axis(P0,hbb),stack=b.cover+b.spacer,steer=(d,n)=>Ht(1,n,d);
   fill(path(steer(0,-25),steer(0,29),steer(stack,22),steer(stack,-21)),trim);
@@ -888,12 +895,158 @@ function paintBike(B,project,sc,wire=false,mini=false){
   const r=b.reach,h=b.drop;
   ctx.save();ctx.translate(hbb.x,hbb.y);
   stroke(path(pt(-4,1),[pt(r*.68,1),pt(r,-h*.06),pt(r,-h*.40)],
-   [pt(r,-h*.75),pt(r*.61,-h*.95),pt(r*.11,-h)],pt(-25,-h)),dark,25);
+   [pt(r,-h*.75),pt(r*.61,-h*.95),pt(r*.11,-h)],pt(-({tcr:22,v4rs:49,v5rs:51,y1rs:67,reacto:45,scultura:47,supersix:32})[id],-h)),dark,25);
   ctx.translate(r,0);
+  if(id==='v5rs'||id==='v4rs'||id==='y1rs')ctx.scale(1.1,.92);
+  if(id==='scultura'||id==='reacto')ctx.transform(1,0,-.06,1.03,0,0);
   svg('M-42 12 C-18 12 -5 16 1 27 L14 49 Q18 54 25 52 L36 45 Q39 41 35 34 L27 10 Q26 -5 23 -17 L-4 -30 -20 -13 -36 -6Z',dark);
   svg('M12 -12 L26 -9 C41 -32 33 -70 42 -94 Q42 -100 34 -98 Q19 -83 22 -61 Q23 -38 11 -25Z',carbon);
   ctx.restore();
  }
+ // SL8 侧投影。底稿是库内 2000 × 1125 的 S-Works 右侧照片。
+ // 各接头在照片局部坐标内描边，随实际轴角旋转，跨接头的直段和曲线单独连接。
+ function sl8(){
+  const joint=(target,x0,y0,angle=0)=>{
+   const a=Math.cos(angle),s=Math.sin(angle);
+   return (x,y)=>add(target,(x-x0)*a+(y-y0)*s,(x-x0)*s-(y-y0)*a);
+  };
+  const tilt=B.sta-rad(73.3),head=rad(70.7)-B.ha;
+  const A=joint(rear,521,722),K=joint(bb,915,792),F=joint(axle,1478,724);
+  const Z=joint(stTop,777,331,-tilt),T=joint(ttST,781,346,-tilt),U=joint(ssST,815,456,-tilt);
+  const H=joint(htTop,1298,246,head),J=joint(htBot,1348,389,head);
+  const shell=(...nodes)=>fill(path(...nodes),carbon);
+  // 后叉、爪勾与五通外缘
+  shell(A(508,712),A(529,697),U(785,461),[U(795,453),U(794,451),U(792,439)],
+    U(831,449),U(816,462),[U(804,462),U(794,471),U(785,480)],A(538,703),
+    [A(529,712),A(533,718),A(549,720)],K(852,766),K(910,764),K(919,816),
+    [K(885,800),K(844,792),K(797,782)],A(544,734),A(513,734),[A(504,734),A(506,719),A(508,712)]);
+  // 座管根部随轮胎避让。上端按 C–T 或 C–C 实际解定位。
+  const S0=axis(bb,stTop);
+  shell(Z(758,334),Z(796,327),T(807,371),U(834,456),
+   [S0(.48,-22),S0(.29,-17),K(906,683)],[K(916,735),K(941,731),K(969,703)],
+   K(975,750),K(935,817),K(884,809),K(886,745),
+   [S0(.3,12),S0(.42,12),U(796,467)],U(792,445));
+  // 从立管前缘到头管，保留 SL8 上管下沿和头管鼻尖的两个圆角
+  const top=axis(T(800,325),H(1267,254)),under=axis(T(826,358),H(1288,305));
+  shell(T(763,349),T(800,325),[top(.32,-1),top(.76,3),H(1267,254)],
+   H(1327,238),[H(1345,254),H(1356,269),H(1354,289)],
+   [H(1354,309),J(1371,351),J(1378,380)],J(1317,398),
+   [J(1303,396),J(1283,418),J(1263,439)],K(983,749),K(933,746),
+   ...(B.f.i<2?[
+    H(1280,314),[H(1296,295),H(1293,281),H(1276,281)],
+    [H(1248,281),under(.79,10),under(.65,10)]
+   ]:[J(1276,358),[J(1298,335),J(1298,329),J(1288,305)],
+    [H(1281,292),under(.81,9),under(.65,10)]]),
+   [under(.43,10),under(.15,1),T(826,358)],[T(803,361),T(804,372),T(811,391)],T(785,377));
+  // 前叉独立于头管长度，叉脚始终落在前轴
+  const L=axis(htBot,axle);
+  shell(J(1318,398),J(1378,380),[J(1374,406),L(.14,23),L(.27,22)],
+   L(.83,16),[F(1478,692),F(1491,710),F(1493,723)],
+   [F(1495,739),F(1471,745),F(1463,729)],L(.83,-17),
+   [L(.50,-21),L(.21,-25),J(1318,398)]);
+  segment(J(1318,398),J(1378,380),fog,2);
+  // 独立座杆与短鼻坐垫
+  const D=joint(brp,697,82),P=joint(add(seat,0,-2),697,82);
+  fill(path(Z(760,333),P(712,183),[P(706,166),P(695,151),P(679,147)],P(683,130),P(735,130),Z(793,326)),dark);
+  segment(P(708,132),D(708,132),dark,16);
+  stroke(path(D(609,96),[D(659,143),D(675,126),D(730,127)],[D(757,128),D(771,100),D(799,94)]),dark,5);
+  fill(path(D(582,83),[D(604,68),D(628,83),D(696,82)],D(786,83),
+   [D(813,83),D(819,90),D(816,96)],[D(778,95),D(734,96),D(684,115)],
+   [D(634,134),D(628,107),D(582,83)]),dark);
+  // 把立长度和角度可变，手变头、刹把与下把各自锚定。
+  const E=axis(P0,hbb),G=joint(hbb,1395,208),M=joint(front,1470,208),N=joint(dropEnd,1470,335);
+  fill(path(B.f.i<2?H(1267,255):H(1266,253),B.f.i<2?H(1327,239):H(1328,236),E(0,-10,29),E(0,15,-27)),trim);
+  fill(path(E(0,-25,-30),E(0,11,-35),[E(0,21,-35),E(.27,20),E(.43,18)],
+   E(1,17),E(1,-17),[E(.54,-16),E(.40,-17),E(0,-25,21)]),dark);
+  stroke(path(G(1390,207),[M(1442,204),M(1462,228),M(1457,264)],
+   [N(1452,301),N(1406,335),N(1334,335)]),dark,28);
+  fill(path(G(1380,193),M(1454,194),[M(1497,193),M(1495,177),M(1513,156)],
+   [M(1523,149),M(1542,164),M(1551,174)],M(1536,208),[M(1524,226),M(1497,242),M(1450,244)],G(1418,222),G(1380,222)),dark);
+  fill(path(M(1549,176),[M(1564,244),M(1523,284),M(1544,317)],M(1535,321),M(1526,308),
+    M(1513,294),M(1516,263),[M(1555,235),M(1532,224),M(1531,199)]),dark);
+  fill(path(K(820,635),K(860,622),K(892,649),K(900,683),K(879,691),K(853,652),K(822,657)),dark);
+ }
+
+
+ function profile(){
+  // 侧照以双轴距离标定。每组依次为上管前后半厚、下管半厚、立管前后缘、
+  // 头管内外缘、前叉肩与叉脚、后上叉、后下叉、上管弧高、座杆、坐垫鼻长。
+  const profiles={
+   v5rs:    [10,16,25,18,18,38,25,29,11,7,10, 2,14,133],
+   v4rs:    [12,19,26,22,20,37,26,31,12,8,12, 4,16,135],
+   y1rs:    [12,21,30,32,20,62,32,39,15,11,15,6,19,144],
+   reacto:  [13,24,32,30,22,45,32,35,14,9,15,-2,21,140],
+   scultura:[10,19,23,16,16,32,25,28,11,7,11,1,12,138],
+   tcr:     [10,16,22,17,15,27,23,24,10,7,10,-1,12,130],
+   supersix:[10,21,27,24,18,44,27,32,11,8,12,4,15,145]
+  };
+  const [t,f,d,u,v,h,n,r,e,w,c,bow,p,nose]=profiles[id];
+  const y=id==='y1rs',race=id==='reacto',giant=id==='tcr',evo=id==='supersix',v5=id==='v5rs';
+  const shell=(...nodes)=>fill(path(...nodes),carbon);
+  const joint=y?add(bb,-Math.cos(rad(65))*B.f.stayAt,Math.sin(rad(65))*B.f.stayAt):ssST;
+  if(y)joint.x=Math.max(joint.x,Math.sqrt(Math.max(0,363**2-joint.y**2)));
+  const crown=y?add(stTop,25,13):stTop,top=y?add(ttST,30,13):ttST;
+  const C=axis(rear,bb),U=axis(rear,joint),F=axis(axle,htBot),H=Ht,T=axis(top,htTop);
+  const cap=add(seat,Math.cos(B.sta)*43,-Math.sin(B.sta)*43),P=axis(crown,cap);
+  fill(path(P(0,p,-4),P(.83,p),[P(.96,p),P(1,p+12)],P(1,-p,4),P(0,-p,-4)),dark);
+  const D=axis(bb,H(0,0,Math.min(B.f.htLen*.42,evo?53:y?47:race?35:31)));
+  // 深截面叉肩与细叉脚分段，弯曲量随车型变化
+  const rake=giant?6:v5?4:evo?3:race?-2:0;
+  shell(F(0,e),[F(.23,e+rake+4),F(.61,r*.66+rake),F(.82,r*.86)],
+    [F(.95,r),H(0,r),H(0,r,3)],H(0,-n,3),
+    [F(.75,-n*.8+rake),F(.33,-e+rake),F(.12,-e+2)],
+    [F(.04,-e),F(0,-16),F(0,-13,-6)],[F(0,0,-20),F(0,e,-12),F(0,e)]);
+  shell(C(0,11),[C(.28,c),C(.61,c-2),C(.87,c+6)],C(1,25),C(1,-30),
+    [C(.62,-c-1),C(.36,-c+1),C(0,-12)]);
+  shell(U(0,8),U(.81,w),[U(.95,w),U(.97,w+4),U(1,y?14:w+14)],U(1,y?-14:-w-13),
+    [U(.94,-w),U(.86,-w),U(.73,-w)],U(0,-7));
+  disk(rear,14,carbon);
+  if(y){
+   // 双 Y 下段绕后轮向后延伸，再从后上叉交汇处折向前上方。
+   const elbow=add(crown,19,-48),L=axis(bb,joint),V=axis(joint,elbow),Q=axis(elbow,crown);
+   const cutout=a=>polar(rear,347,rad(a));
+   shell(L(0,28),[cutout(-8),cutout(7),cutout(19)],
+    [cutout(32),U(.94,0),V(.18,14)],
+    [V(.54,16),V(.87,17),Q(0,22)],Q(1,22),Q(1,-22),Q(.12,-30),
+    [V(.73,-23),L(1,-15),L(.92,-27)],[L(.78,-48),L(.48,-53),L(0,-30)]);
+   disk(joint,15,carbon);
+  }else{
+   const S=St,cut=race?6:evo?10:13;
+   shell(S(1,v),S(1,-u),S(.65,-u),[S(.4,-u),S(.2,-u-3),S(.13,-u-6)],
+    [S(.08,-u-10),D(.14,d+2),D(.17,d)],D(.04,1),S(0,29),
+    [S(.2,cut),S(.35,cut),S(.52,v)],[S(.67,v+2),S(.85,v),S(1,v)]);
+  }
+  disk(bb,33,carbon);
+  // 让上下两条内缘共用同一个切点，短头管也保持相切。
+  const tip=H(1,27),back=T(0,t),mid=axis(back,tip);
+  const depth=Math.min(B.f.htLen*.53,2*f+14);
+  const low=Math.max(depth,B.f.htLen-(race?77:evo?80:giant?57:66));
+  const lead=mid(1,-2*f,-h-19),lip=mid(1,-2*f+2,-h+3);
+  shell(back,[mid(.28,bow),mid(.73,bow),tip],H(1,-23),
+   [H(.94,-n),H(.81,-n),H(.68,-n+2)],
+   [H(.46,-n+3),H(.21,-n+2),H(0,-n)],H(0,r-2),
+   [H(0,r+15),D(.85,-d),D(.72,-d)],D(.23,-d-2),
+   [D(.12,-d-4),D(.06,-d-7),D(0,-28)],D(0,29),D(.23,d+1),D(.74,d),
+   [D(.86,d),H(1,h,-low-22),H(1,h,-low)],H(1,h,-depth),
+   [H(1,h,-depth+14),lip,lead],
+   [mid(.61,-2*t-4),mid(.28,-2*t+bow*.4),T(.12,-t)],
+   [T(.05,-t),T(.02,-t-4),T(0,-t-(giant?14:26))]);
+  segment(H(0,r),H(0,-n),fog,2);
+  const rail=add(brp,0,-38);
+  segment(cap,rail,dark,15);
+  stroke(path(add(brp,-84,-5),[add(brp,-47,-15),add(brp,-60,-38),add(brp,-20,-38)],
+    add(brp,35,-38),[add(brp,74,-38),add(brp,63,-20),add(brp,nose-25,-14)]),dark,5);
+  const a=giant?17:v5?13:7;
+  fill(path(add(brp,-108,a),[add(brp,-97,a+6),add(brp,-51,0),brp],add(brp,nose-22,-1),
+    [add(brp,nose+6,-1),add(brp,nose+5,-16),add(brp,nose-4,-16)],
+    [add(brp,12,-14),add(brp,-11,-27),add(brp,-46,-19)],
+    [add(brp,-83,-6),add(brp,-107,-5),add(brp,-108,a)]),dark);
+  if(y){
+   const W=axis(htTop,hbb);
+   fill(path(W(0,16),W(.64,19),W(1,12),W(1,-12),W(.66,-7),W(0,-11)),dark);
+  }
+ }
+
  function crank(){
   for(const hub of [rear,axle]){disk(hub,13,dark);disk(hub,6,fog)}
   ring(bb,74,8,trim);ring(bb,101,10,metal);ring(bb,91,21,dark);
@@ -902,12 +1055,12 @@ function paintBike(B,project,sc,wire=false,mini=false){
    disk(polar(bb,67,a),4,metal);
   }
   disk(bb,34,dark);
-  ctx.save();ctx.translate(bb.x,bb.y);ctx.rotate(-.096);
+  ctx.save();ctx.translate(bb.x,bb.y);ctx.rotate(id==='tarmac'?-.16:-.096);
   svg('M-12 19 Q-31 12 -20 -15 Q-12 -25 12 -21 L101 -13 164 -13 Q184 -12 182 2 Q181 14 167 14 L89 14 Q38 14 -12 19Z',dark);
   disk(pt(166,0),7,metal);ctx.restore();
  }
  if(layers.showWheels||mini){wheel(rear,rr);wheel(axle,fr)}
- transmission();frame();cockpit();crank();ctx.restore();
+ transmission();if(id==="tarmac")sl8();else{profile();cockpit()}crank();ctx.restore();
 }
 
 
@@ -961,10 +1114,10 @@ function tags(g,B,output=false){
  function call(p,name,values,sign,origin=false){
   if(p.x<0||p.y<0||p.x>W||p.y>H)return;
   const showData=!compact&&(output||!S.measure);
-  const ext=origin?clamp(S.scale*118,31,80):clamp(S.scale*142,26,92);
+  const ext=origin&&layers.explain&&!output?21:origin?clamp(S.scale*118,31,80):clamp(S.scale*142,26,92);
   const dir=origin?1:-1;
   const color=origin?base:'#d94410';
-  const offset=origin?clamp(S.scale*100,compact?21:31,65):sign===1?clamp(S.scale*77,compact?19:30,59):compact?17:29;
+  const offset=origin&&layers.explain&&!output?clamp(S.scale*140,38,80):origin?clamp(S.scale*100,compact?21:31,65):sign===1?clamp(S.scale*77,compact?19:30,59):compact?17:29;
   const dest=p.y+dir*offset;
   const toRight=sign>0;
   const edge=toRight?W-p.x:p.x;
@@ -976,6 +1129,7 @@ function tags(g,B,output=false){
    const threshold=innerWidth<=700?(S.ref?167:125):sign>0?76:S.ref?139:87;
    if(y<threshold)y=Math.min(H-23,p.y+offset+12);
   }
+  if(layers.explain&&!output)EX.labels.push({x:toRight?x:x-width-7,y:y-(showData?16:9),w:width+7,h:showData?36:18});
   const bend=add(p,sign*Math.min(Math.abs(p.y-y),L*.7),y-p.y);
   segment(p,bend,'#647383',1.15);
   segment(bend,pt(x,y),'#647383',1.15);
@@ -989,7 +1143,7 @@ function tags(g,B,output=false){
  }
  call(brp,'BRP',val(statsB.seat),-1);
  call(hb,'HB',val(statsB.bar),1);
- call(bb,'BB','0  /  0',1,true);
+ call(bb,'BB','0  /  0',layers.explain&&!output?-1:1,true);
  for(const p of [bb,brp,hb]){
   const color=p===bb?base:orange;
   disk(p,sz+2,'white');disk(p,sz,'white',color,2);disk(p,sz-3.5,color);
@@ -997,6 +1151,407 @@ function tags(g,B,output=false){
  ctx.restore();
 }
 
+
+
+// ═══════════════════ 讲解模式 ═══════════════════
+const soSources={
+  "tarmac": [
+    "Specialized",
+    "https://www.specialized.com/ca/en/s-works-tarmac-sl8-frameset-ready-to-paint/p/257337"
+  ],
+  "v5rs": [
+    "Colnago V5Rs 白皮书 · 第 14 页",
+    "https://a.storyblok.com/f/263970/x/25a1436486/colnago-v5rs-white-paper.pdf#page=14"
+  ],
+  "v4rs": [
+    "Colnago V4Rs 几何图",
+    "https://139650070.fs1.hubspotusercontent-eu1.net/hubfs/139650070/Geometrie%20schede/Scheda%20A4%20-%20COLNAGO%20V4Rs.pdf"
+  ],
+  "y1rs": [
+    "Colnago Y1Rs 几何图",
+    "https://www.bellatisport.com/shop/images/docs/_____scheda-a4-colnago-y1rs.pdf"
+  ],
+  "reacto": [
+    "Cycle Science · Reacto 9000",
+    "https://www.cyclescience.co.nz/collections/advanced-traders/products/merida-2027-reacto-9000"
+  ],
+  "scultura": [
+    "Scultura Team 几何表",
+    "https://southatlantabikeshop.org/scultura-team-2.html"
+  ],
+  "tcr": [
+    "Giant TCR Advanced 2",
+    "https://www.giant-bicycles.com/gb/tcr-advanced-2-2025"
+  ],
+  "supersix": [
+    "SuperSix EVO Gen 5 · right.bike",
+    "https://right.bike/bikes/cannondale/supersix-evo-gen-5/2026"
+  ]
+}
+;
+// 跨高只用于站立空间判断，不反推 BB、坐高或把位。
+const validMM=v=>Number.isFinite(v)&&v>=100&&v<=2500;
+const soKey=B=>'so-'+[B.f.m.id,B.f.i,B.b.tire,...['stack','reach','htLen','htAng','stAng','stTopLen','ttAt','drop','cs','wb'].map(k=>B.f[k])].join('/');
+const soName={tarmac:'Tarmac SL8',tcr:'TCR Advanced 2',reacto:'Reacto',supersix:'SuperSix EVO Gen 5',v4rs:'V4Rs',v5rs:'V5Rs',y1rs:'Y1Rs',scultura:'Scultura'};
+function soInfo(B,library=false){
+ const {f,g,ttST,htTop}=B,id=f.m.id;
+ const base=id==='y1rs'?add(ttST,30,13):ttST;
+ const t=({v5rs:10,v4rs:12,y1rs:12,reacto:13,scultura:10,tcr:10,supersix:10,tarmac:14})[id];
+ const bow=({v5rs:2,v4rs:4,y1rs:6,reacto:-2,scultura:1,tcr:-1,supersix:4,tarmac:1})[id];
+ const angle=Math.atan2(htTop.y-base.y,htTop.x-base.x);
+ const a=add(base,-Math.sin(angle)*t,Math.cos(angle)*t),z=add(htTop,-27*Math.sin(B.ha),-27*Math.cos(B.ha));
+ const mid=add(mix(a,z,.5),0,.75*bow);
+ const measured=library?null:S.soMeasures[soKey(B)];
+ const est=measured==null&&f.so==null;
+ const value=measured??f.so??Math.round((mid.y-g.ground)/5)*5;
+ const source=measured!=null?'实测':est?'估算':'表值';
+ const k=clamp((value+g.ground-a.y)/(z.y-a.y||.001),.18,.82);
+ return {value,label:(est?'≈ ':'')+fmt(value),source,est,
+  mark:pt(est||measured!=null?mid.x:mix(a,z,k).x,g.ground+value)};
+}
+const soHelp='跨高从地面量到上管上缘，建议略低于光脚跨高，再穿骑行鞋试跨。Stack 决定头管顶相对五通的高度。即使 Stack 合适，水平上管仍可能顶裆。压缩架上管向后下斜，靠后站通常更宽裕。气动车也能做成压缩架，要看管型厚度和实际站位。可优先选 Stack 接近、上管更低的车架，或试小一码并复核 Reach 和把位。';
+function soExplain(B){
+ const so=soInfo(B),a=w2s(so.mark),z=w2s(pt(so.mark.x,B.g.ground));
+ EXINFO.so.b=(so.est?'缺少表值，按上管中部侧影估算，请实测。':so.source==='实测'?'当前使用你录入的实测值。':'采用 '+soName[B.f.m.id]+' 的表值，图中测点仅示意。')+soHelp;
+ EXINFO.so.r=S.inseam==null?'点击跨高标记，输入光脚跨高':'光脚余量 '+(so.est?'约 ':'')+fmt(S.inseam-so.value)+' mm · 点击比较';
+ return {id:'so',protect:[[a,z]],anchor:mix(a,z,.57),cx:W<580?54:73,cy:4,hl:[],extra:hot=>{
+  const c=hot?'#db4916':'#007872';
+  segment(a,z,c,hot?2:1.25,[5,3]);
+  for(const p of [a,z])segment(add(p,-7,0),add(p,7,0),c,1.6);
+  disk(a,3.4,'white',c,1.7);
+  if(S.inseam&&hot){
+   const rider=w2s(pt(so.mark.x,B.g.ground+S.inseam));
+   segment(add(rider,-22,0),add(rider,22,0),'#7752c5',2);
+  }
+ }};
+}
+function soMetric(B){
+ const so=soInfo(B),gap=S.inseam==null?null:S.inseam-so.value;
+ const deltaText=S.ref?'<div class="delta">Δ '+(so.est||soInfo(buildGeo(S.ref)).est?'≈ ':'')+delta(so.value-soInfo(buildGeo(S.ref)).value)+'</div>':'';
+ const hint=gap==null?so.source:'余量 '+(so.est?'≈ ':'')+fmt(gap);
+ return '<button id="soMetric" class="metric" title="比较跨高、Stack 与 Reach，输入光脚跨高或实测值"><span class="soCaption">车架跨高 <span>Standover</span> ↗</span><span class="value">'+so.label+'<small class="'+(gap!=null&&gap<=0?'tight':'')+'">'+hint+'</small></span>'+deltaText+'</button>';
+}
+$('dims').addEventListener('click',e=>{if(e.target.closest('#soMetric'))openSO()});
+$('teach').onclick=()=>{$('explain').click();EX.hover=null;reqDraw()};
+function openSO(){
+ const B=buildGeo(),f=B.f,i=f.i,m=f.m,key=soKey(B),guide=soInfo(B,true),stored=S.soMeasures[key];
+ const sub=guide.est?'缺少跨高表值，按当前轮径和上管中部上缘估算，取整到 5 mm。管型和测点可能影响结果，请以实车为准。':'表值保留原车配置，不随模拟胎宽调整。不同品牌的测点和轮胎可能不同，图中横向位置仅作示意。';
+ const input=(id,name,value,hint)=>'<div class="field"><label for="'+id+'">'+name+'</label><div class="input"><input type="number" id="'+id+'" min="100" max="2500" step="any" placeholder="'+hint+'" value="'+(value??'')+'"><em>mm</em></div></div>';
+ const intro='<div class="soIntro"><strong>'+soName[m.id]+' · '+f.size+' 码'+(B.b.custom?' · 自定义':'')+'</strong><span>'+guide.source+' '+guide.label+' mm</span></div>';
+ const [source,url]=soSources[m.id];
+ dialog('车架跨高 · Standover',intro+'<div class="pair">'+input('bare','我的光脚跨高',S.inseam,'选填')+input('measured','实测车架跨高',stored,'留空用'+guide.source)+'</div>'+
+ '<p class="note">光脚靠墙站立，双脚平放，用硬皮书水平贴紧裆部，量地面至书脊上缘。实车直立时，在你停车跨站的位置量到上管上缘。</p>'+
+ '<div id="gapText" aria-live="polite"></div><div id="soSizes"></div>'+
+ '<p id="sizeEffect"></p><details class="soNotes"><summary>跨高和 Stack 怎么一起看？</summary><p>'+soHelp+'</p></details><p class="note">'+sub+' <a href="'+url+'" target="_blank" rel="noreferrer">几何资料 · '+source+' ↗</a></p><p class="note">录入值随工程保存，清空再保存可移除。实测值只用于相同车型、尺码、几何和胎宽。</p>',
+ [['取消',closeDialog],['保存',()=>{
+  if(!valid())return;
+  snapshot();S.inseam=$('bare').valueAsNumber||null;
+  if($('measured').value)S.soMeasures[key]=$('measured').valueAsNumber;else delete S.soMeasures[key];
+  closeDialog();persist();reqDraw();
+ },'accent']],'mid');
+ function valid(){return $('bare').reportValidity()&&$('measured').reportValidity()}
+ function update(){
+  const leg=$('bare').valueAsNumber||null,meas=$('measured').valueAsNumber||null;
+  const value=meas??guide.value,gap=leg-value,approx=guide.est&&!meas;
+  $('gapText').classList.toggle('tight',leg!=null&&gap<=0);
+  $('gapText').textContent=!$('bare').validity.valid||!$('measured').validity.valid?'请用毫米输入有效长度。':leg==null?'光脚余量 = 光脚跨高 − 车架跨高':'光脚余量 '+(approx?'约 ':'')+fmt(gap)+' mm　'+(gap<=0?'可能顶裆，请试跨并比较低上管车架。':'有正余量，仍需穿骑行鞋确认站立空间。');
+  const row=(name,stack,reach,height,est,on=false)=>'<tr class="'+(on?'active':'')+'"><td>'+name+'</td><td>'+fmt(stack)+'</td><td>'+fmt(reach)+'</td><td>'+(est?'≈ ':'')+fmt(height)+'</td><td>'+(leg?(est?'≈ ':'')+fmt(leg-height):'—')+'</td></tr>';
+  const diff=(v,up,down)=>v===0?'不变':(v>0?up:down)+' '+fmt(Math.abs(v))+' mm';
+  $('sizeEffect').textContent=i>0&&!B.b.custom?'小一码的 Stack '+diff(m.stack[i-1]-f.stack,'高','低')+'，Reach '+diff(m.reach[i-1]-f.reach,'长','短')+'。若当前把位合适，可先比较 Stack 相近、上管更低的压缩架。':'若把位合适但上管顶裆，可先比较 Stack 相近、上管更低的压缩架。';
+  let rows='';
+  if(S.ref){const r=buildGeo(S.ref),v=soInfo(r);rows+=row('基准 '+r.f.m.tag+' '+r.f.size,r.f.stack,r.f.reach,v.value,v.est)}
+  for(let j=Math.max(0,i-1);j<=Math.min(m.sizes.length-1,i+1);j++){
+   const v=soInfo(buildGeo({...B.b,sizeIdx:j,custom:null}));
+   rows+=j===i?row('当前 '+f.size,f.stack,f.reach,value,approx,true):row((j<i?'小一码 ':'大一码 ')+m.sizes[j],m.stack[j],m.reach[j],v.value,v.est);
+  }
+  $('soSizes').innerHTML='<table><thead><tr><th>尺码 · mm</th><th>Stack</th><th>Reach</th><th>跨高</th><th>余量</th></tr></thead><tbody>'+rows+'</tbody></table>';
+ }
+ $('bare').oninput=$('measured').oninput=update;update();
+}
+
+
+const EXINFO={
+ so:{t:"车架跨高",b:"",r:"点此比较跨高、Stack 和 Reach"},
+ ha:{t:'头管角',b:'角度越大（越陡）→ 转向更快、压弯更直接，摇车时车头也更轻快；越小（越平）→ 高速更稳、长途更从容。转向手感还要看拖曳距，头管越长前部越高、头管区越刚。',r:'竞赛 73–74°　·　耐力 71–73°'},
+ trail:{t:'拖曳距',b:'前轮接地点到转向轴落地点的水平距离。越小 → 转向越灵敏、也更容易摆头；越大 → 高速越稳、转向越沉稳。它由头管角、轮半径和叉偏移共同决定。',r:'公路 55–65 mm　·　竞赛车常见 52–58'},
+ sta:{t:'座管角',b:'角度越大 → 坐垫相对五通越靠前，踩踏更多用到大腿前侧，姿态也更偏气动；越小 → 坐垫越靠后，臀腿后侧参与更多，更舒展。它和「坐垫后移」调的是同一件事，会互相抵消。',r:'公路 72.5–75.5°　·　常见 73–74°'},
+ post:{t:'座管拔出',b:'立管以上露出的座管长度。拔出越多 → 座管弯曲吸震、后三角更大，路感更柔；拔出越少 → 后三角更紧，路感更直接、更硬。加长时要留够座管的最少插入量。',r:'竞赛车常见 130–200 mm'},
+ cs:{t:'后下叉',b:'越短 → 后三角越紧凑，踩踏反馈更直接、转向更轻快；越长 → 路感更柔、高速更稳，牵引和胎容也更好。短后下叉同时也限制了最大胎宽。',r:'竞赛 405–410 mm　·　舒适向 410–420 mm'},
+ drop:{t:'五通下沉',b:'五通中心比轮轴连线低多少。以后轴为原点，五通向前的距离为 √(后下叉长度² − 下沉量²)，向下的距离就是下沉量。下沉越大 → 重心越低、过弯越贴地，但踏板离地更近；越小 → 通过性越好，碎石路和 CX 不容易磕踏板。五通高度 = 轮半径 − 五通下沉。',r:'公路碟刹 70–74 mm　·　CX / Gravel 65–70 mm'},
+ wb:{t:'轴距',b:'越长 → 高速越稳、长途越舒服；越短 → 变向越灵活、绕弯越轻快。轴距随尺码变化明显，跨尺码比较意义不大。',r:'中码公路车常见 985–995 mm'}
+};
+const EX={hover:null,hits:[],labels:[],card:null};
+const EXLABEL='600 12px "Segoe UI","Microsoft YaHei",sans-serif';
+const EXBODY='400 12.5px "Segoe UI","Microsoft YaHei",sans-serif';
+const EXREF='400 12px "Segoe UI","Microsoft YaHei",sans-serif';
+
+function explainItems(B,g){
+ const P=p=>w2s(p),items=[];
+ if(!B){
+  // 自由设计只有轮组与五通基准：能讲的是 后下叉、五通下沉、轴距
+  const bb=P(g.bb),rear=P(g.rear),front=P(g.front);
+  items.push({id:'cs',anchor:mix(rear,bb,.5),cx:-14,cy:40,hl:[[rear,bb]]});
+  (function(){
+   const x=bb.x+48,a=pt(x,rear.y),c=pt(x,bb.y);
+   items.push({id:'drop',protect:[[a,c],[c,bb],[rear,a]],anchor:mix(a,c,.5),cx:120,cy:-34,hl:[],extra:hot=>{
+    if(!hot)return;
+    segment(a,c,'#e2551f',1.5);
+    for(const k of [a,c])segment(add(k,-3,4),add(k,3,-4),'#e2551f',1.4);
+   }});
+  })();
+  if(layers.showDims)(function(){
+   const ground=P(pt(0,g.ground)).y;
+   const y=Math.min(ground+28,H-(W<850?59:26));
+   const a=pt(rear.x,y),b=pt(front.x,y);
+   items.push({id:'wb',anchor:mix(a,b,.17),cx:0,cy:-25,hl:[[a,b]]});
+  })();
+  return items;
+ }
+ items.push(soExplain(B));
+ // 头管
+ const htA=P(B.htTop),htB=P(B.htBot);
+ items.push({id:'ha',anchor:mix(htA,htB,.5),cx:70,cy:-20,hl:[[htA,htB]]});
+ // 座管角
+ const stA=P(B.bb),stB=P(B.stTop);
+ items.push({id:'sta',anchor:mix(stA,stB,.5),cx:-66,cy:8,hl:[[stA,stB]]});
+ // 座管拔出
+ const poA=P(B.stTop),poB=P(B.seat);
+ items.push({id:'post',anchor:mix(poA,poB,.5),cx:-72,cy:22,hl:[[poA,poB]]});
+ // 后下叉
+ const csA=P(B.bb),csB=P(B.g.rear);
+ items.push({id:'cs',anchor:mix(csA,csB,.5),cx:-2,cy:44,hl:[[csA,csB]]});
+ // 五通下沉：BB 左侧的竖向量线
+ (function(){
+  const b=P(B.bb),top=P(pt(B.bb.x,0)),x=b.x-34;
+  const a=pt(x,top.y),c=pt(x,b.y);
+  items.push({id:'drop',protect:[[a,c],[c,b],[P(g.rear),P(g.front)]],anchor:mix(a,c,.5),cx:-58,cy:-18-(c.y-a.y)/2,hl:[],extra:hot=>{
+   segment(P(g.rear),P(g.front),hot?'#d8c3b9':'#cdd5da',1,[5,5]);
+   segment(a,c,hot?'#e2551f':'#7e8a97',hot?1.5:1);
+   for(const k of [a,c])segment(add(k,-3,4),add(k,3,-4),hot?'#e2551f':'#516171',1.4);
+  }});
+ })();
+ // 拖曳距：转向轴延长线 + 地面上的水平量线
+ (function(){
+  const ground=g.ground,ha=B.ha;
+  const t=(B.htBot.y-ground)/Math.sin(ha);
+  const xi=B.htBot.x+Math.cos(ha)*t;
+  const pA=P(pt(g.front.x,ground)),pB=P(pt(xi,ground)),pTop=P(B.htBot);
+  items.push({id:'trail',protect:[[pA,pB],[pTop,pB]],anchor:mix(pA,pB,.5),cx:-74,cy:-4,hl:[],extra:hot=>{
+   segment(pTop,pB,'#b9c2c9',1,[5,5]);
+   segment(pA,pB,hot?'#e2551f':'#7e8a97',hot?1.5:1);
+   for(const k of [pA,pB])segment(add(k,-3,4),add(k,3,-4),hot?'#e2551f':'#516171',1.4);
+  }});
+ })();
+ // 轴距：底部那条 WB 尺寸线
+ if(layers.showDims)(function(){
+  const ground=P(pt(0,g.ground)).y;
+  const y=Math.min(ground+28,H-(W<850?59:26));
+  const a=pt(P(g.rear).x,y),b=pt(P(g.front).x,y);
+  items.push({id:'wb',anchor:mix(a,b,.17),cx:0,cy:-25,hl:[[a,b]]});
+ })();
+ return items;
+}
+function explainValues(B,g){
+ if(!B)return {drop:fmt(g.drop)+' mm',wb:fmt(g.wb)+' mm',cs:fmt(g.cs)+' mm'};
+ const f=B.f,ha=B.ha,t=(B.htBot.y-g.ground)/Math.sin(ha),xi=B.htBot.x+Math.cos(ha)*t;
+ return {
+  so:soInfo(B).label+' mm',ha:fmt(f.htAng)+'°',
+  trail:f.trail!=null?fmt(f.trail)+' mm':'≈ '+(xi-g.front.x).toFixed(1)+' mm',
+  sta:fmt(f.stAng)+'°',
+  post:(f.estimatedST?'≈ ':'')+Math.round((B.b.saddleH||0)-f.stTopLen)+' mm',
+  cs:fmt(f.cs)+' mm',
+  drop:fmt(f.drop)+' mm',
+  wb:(f.estimate?'≈ ':'')+fmt(f.wb)+' mm'
+ };
+}
+function explainLines(text,maxW){
+ const out=[];let cur='';
+ for(const ch of text.match(/[A-Za-z0-9.]+|./gu)||[]){
+  if(cur&&ctx.measureText(cur+ch).width>maxW){
+   if('，。、；：）」！？·'.includes(ch)){out.push(cur+ch);cur=''}
+   else{out.push(cur);cur=ch}
+  }else cur+=ch;
+ }
+ if(cur)out.push(cur);
+ return out;
+}
+// 所有避让区域都使用画布内的 CSS 像素，缩放后按当前投影重新计算。
+function exNear(a,b,d=0){
+ return a.x<b.x+b.w+d&&a.x+a.w+d>b.x&&a.y<b.y+b.h+d&&a.y+a.h+d>b.y;
+}
+function exPoint(p,r){return {x:p.x-r,y:p.y-r,w:2*r,h:2*r}}
+function explainLayout(B,g){
+ const rect=cv.getBoundingClientRect(),ui=[];
+ for(const el of wrap.querySelectorAll('#canvasHead > :not(.grow),#canvasFoot > *,#refBar,#selectedBar,#dimkinds')){
+  const a=el.getBoundingClientRect();
+  if(a.width&&a.height)ui.push({x:a.left-rect.left,y:a.top-rect.top,w:a.width,h:a.height});
+ }
+ const pts=[g.bb,g.rear,g.front];if(B)pts.push(B.brp,B.hbb);
+ return {ui,points:pts.map(p=>exPoint(w2s(p),11)),labels:EX.labels};
+}
+function explainChip(it,w,h,layout){
+ const x=it.anchor.x+it.cx-w/2,y=it.anchor.y+it.cy-h/2;
+ let best,cost=Infinity;
+ for(const dy of [0,-12,12,-24,24,-36,36,-50,50,-66,66,-84,84,-104,104]){
+  for(const dx of [0,-24,24,-48,48,-80,80]){
+   const box={x:clamp(Math.round(x+dx),8,W-w-8),y:clamp(Math.round(y+dy),8,H-h-8),w,h};
+   let score=Math.hypot(dx,dy);
+   if(score>=cost)continue;
+   if(EX.hits.some(b=>exNear(box,b,6)))score+=5000;
+   if(layout.ui.some(b=>exNear(box,b,5)))score+=5000;
+   if(layout.points.some(b=>exNear(box,b,3)))score+=500;
+   if(layout.labels.some(b=>exNear(box,b,2)))score+=140;
+   if(exNear(box,exPoint(it.anchor,5)))score+=160;
+   if(score<cost){best=box;cost=score}
+   if(!score)return box;
+  }
+ }
+ return best;
+}
+// 优先保留正在讲解的量线和端点，再避开其余标签、接触点和工具栏。
+function explainPosition(it,w,h,layout){
+ const b=it.box,mid=pt(b.x+b.w/2,b.y+b.h/2);
+ const zones=[b,exPoint(it.anchor,7)];
+ for(const [a,z] of it.protect||it.hl){
+  const n=Math.max(1,Math.ceil(dist(a,z)/14));
+  for(let j=0;j<=n;j++)zones.push(exPoint(mix(a,z,j/n),8));
+ }
+ const xs=[b.x-w-16,b.x+b.w+16,mid.x-w/2,b.x,b.x+b.w-w,10,W-w-10];
+ const ys=[b.y-h-16,b.y+b.h+16,mid.y-h/2,b.y,b.y+b.h-h,10,H-h-10];
+ for(const r of [...layout.ui,...EX.hits,...layout.points]){
+  xs.push(r.x-w-12,r.x+r.w+12);ys.push(r.y-h-12,r.y+r.h+12);
+ }
+ const coords=(values,max)=>[...new Set(values.map(v=>clamp(Math.round(v),10,Math.max(10,Math.floor(max)-10))))];
+ const xx=coords(xs,W-w),yy=coords(ys,H-h);
+ let best,cost=Infinity;
+ for(const x of xx)for(const y of yy){
+  const box={x,y,w,h};
+  const dx=Math.max(x-mid.x,mid.x-x-w,0),dy=Math.max(y-mid.y,mid.y-y-h,0);
+  let score=Math.hypot(dx,dy)+.22*Math.hypot(mid.x-x-w/2,mid.y-y-h/2);
+  if(it.cx<0?x+w<=b.x:x>=b.x+b.w)score-=36;
+  if(score>=cost)continue;
+  if(exNear(box,b,8))score+=1e7;
+  if(layout.ui.some(r=>exNear(box,r,5)))score+=1e6;
+  if(score>=cost)continue;
+  for(const r of zones)if(exNear(box,r,4))score+=10000;
+  if(score>=cost)continue;
+  for(const r of layout.points)if(exNear(box,r,5))score+=900;
+  for(const r of EX.hits)if(exNear(box,r,6))score+=600;
+  for(const r of layout.labels)if(exNear(box,r,4))score+=350;
+  if(score<cost){cost=score;best=box}
+ }
+ return {...best,cost};
+}
+
+function drawExplainCard(it,layout){
+ const small=W<540||H<495;
+ const info=EXINFO[it.id],pad=small?11:15,titleH=18,gap1=small?4:7,lh=small?17:19,gap2=small?5:11;
+ ctx.save();
+ ctx.font=EXBODY;
+ let body=info.b;
+ if(W<540&&it.id==='so')body=info.b.replace(soHelp,'建议低于光脚跨高。Stack 合适仍可能顶裆，可比较低上管压缩架或小一码。点跨高查看详情。');
+ if(W<540&&it.id==='drop')body='五通中心低于轮轴连线的距离。下沉越大，五通越低，踏板也更靠近地面。五通高度 = 轮半径 − 下沉量。';
+ let lines=explainLines(body,Math.min(small?355:300,W-2*pad-30));
+ ctx.font='600 14px "Segoe UI","Microsoft YaHei",sans-serif';
+ const titleW=ctx.measureText(info.t).width;
+ const vfont='600 15px "Bahnschrift","Segoe UI","Microsoft YaHei",sans-serif';
+ let valW=0;if(it.val){ctx.font=vfont;valW=ctx.measureText(it.val).width}
+ ctx.font=EXBODY;
+ let bodyW=0;for(const l of lines)bodyW=Math.max(bodyW,ctx.measureText(l).width);
+ ctx.font=EXREF;
+ const refW=ctx.measureText(info.r).width+31;
+ const headW=titleW+26+(valW?valW+20:0);
+ const full=Math.floor(Math.min(small?388:340,W-20,Math.max(headW,bodyW,refW)+pad*2));
+ const height=n=>Math.ceil(pad+titleH+gap1+n*lh+gap2+24+pad);
+ let pos=explainPosition(it,full,height(lines.length),layout);
+ for(const width of [278,248]){
+  if(small||pos.cost<=250||full<=width)break;
+  ctx.font=EXBODY;
+  const alt=explainLines(body,width-2*pad-10);
+  if(height(alt.length)<=H-20){
+   const narrow=explainPosition(it,width,height(alt.length),layout);
+   if(narrow.cost+90<pos.cost){pos=narrow;lines=alt}
+  }
+ }
+ const {x,y,w,h}=EX.card=pos;
+ ctx.shadowColor='rgba(16,30,46,.17)';ctx.shadowBlur=26;ctx.shadowOffsetY=10;
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();
+ ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+ ctx.strokeStyle='#e2e8ec';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x+.5,y+.5,w-1,h-1,11.5);ctx.stroke();
+ let cy=y+pad;
+ ctx.fillStyle='#ed501c';ctx.beginPath();ctx.roundRect(x+pad,cy+2,3,14,1.5);ctx.fill();
+ ctx.fillStyle='#1f252b';ctx.font='600 14px "Segoe UI","Microsoft YaHei",sans-serif';
+ ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(info.t,x+pad+11,cy+titleH/2);
+ if(it.val){ctx.font=vfont;ctx.textAlign='right';ctx.fillStyle='#1f252b';ctx.fillText(it.val,x+w-pad,cy+titleH/2+.5);ctx.textAlign='left'}
+ cy+=titleH+gap1;
+ ctx.fillStyle='#3e4952';ctx.font=EXBODY;
+ lines.forEach((l,i)=>ctx.fillText(l,x+pad,cy+9+i*lh));
+ cy+=lines.length*lh+gap2;
+ ctx.strokeStyle='#e8edf1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+pad,cy+.5);ctx.lineTo(x+w-pad,cy+.5);ctx.stroke();
+ ctx.fillStyle='#98a3ab';ctx.font='400 11px "Segoe UI","Microsoft YaHei",sans-serif';ctx.fillText('参考',x+pad,cy+15);
+ ctx.fillStyle='#5f6f7b';ctx.font=EXREF;ctx.fillText(info.r,x+pad+31,cy+15,w-2*pad-31);
+ ctx.restore();
+}
+function drawExplain(B,g){
+ const items=explainItems(B,g),vals=explainValues(B,g);
+ for(const it of items)it.val=vals[it.id]||'';
+ EX.hits=[];
+ const layout=explainLayout(B,g);
+ ctx.save();
+ // 1. 高亮与量线
+ for(const it of items){
+  const hot=EX.hover===it.id;
+  if(it.extra){ctx.save();it.extra(hot);ctx.restore()}
+  if(it.hl.length){
+   ctx.save();ctx.lineCap='round';
+   ctx.strokeStyle=hot?'rgba(237,80,28,.25)':'rgba(237,80,28,.11)';
+   ctx.lineWidth=hot?14:11;
+   for(const [a,b] of it.hl){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+   ctx.restore();
+  }
+ }
+ // 2. 药丸 + 引出线
+ for(const it of items){
+  const info=EXINFO[it.id],hot=EX.hover===it.id;
+  ctx.font=EXLABEL;
+  const caption=it.id==='so'?'跨高  '+it.val:info.t;
+  const w=Math.round(ctx.measureText(caption).width)+34,h=24;
+  const {x,y}=it.box=explainChip(it,w,h,layout);
+  EX.hits.push({id:it.id,x,y,w,h});
+  const bx=clamp(it.anchor.x,x+5,x+w-5),by=clamp(it.anchor.y,y+4,y+h-4);
+  ctx.save();
+  ctx.strokeStyle=hot?'#e2551f':'#c6ced5';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(it.anchor.x,it.anchor.y);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.fillStyle=hot?'#e2551f':'#c6ced5';ctx.beginPath();ctx.arc(it.anchor.x,it.anchor.y,2.5,0,Math.PI*2);ctx.fill();
+  ctx.shadowColor=hot?'rgba(231,75,23,.35)':'rgba(20,35,50,.12)';ctx.shadowBlur=hot?12:8;ctx.shadowOffsetY=2;
+  ctx.fillStyle=hot?'#ea4e19':'#ffffff';ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();
+  ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle=hot?'#ea4e19':'#d8dee4';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x+.5,y+.5,w-1,h-1,11.5);ctx.stroke();
+  ctx.fillStyle=hot?'rgba(255,255,255,.24)':'#eef2f5';ctx.beginPath();ctx.arc(x+15,y+h/2,7.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=hot?'#ffffff':'#6e7a84';ctx.font='700 11px "Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('?',x+15,y+h/2+.5);
+  ctx.fillStyle=hot?'#ffffff':'#46525d';ctx.font=EXLABEL;ctx.textAlign='left';
+  ctx.fillText(caption,x+27,y+h/2+.5);
+  ctx.restore();
+ }
+ // 3. 底部小字
+ if(!EX.hover&&W>740){
+  ctx.save();ctx.font='400 11.5px "Segoe UI","Microsoft YaHei",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#9aa5ad';ctx.fillText('讲解模式　·　数值影响为经验规律，实际感受还取决于管型、材料、轮组与胎压',W/2,H-14);
+  ctx.restore();
+ }
+ // 4. 悬停卡片
+ if(EX.hover){const it=items.find(i=>i.id===EX.hover);if(it)drawExplainCard(it,layout)}
+ ctx.restore();
+}
+function explainHoverAt(sw){
+ if(panStart||drag||!layers.explain){if(EX.hover!==null){EX.hover=null;reqDraw()}return}
+ let id=null;
+ for(const h of EX.hits)if(sw.x>=h.x&&sw.x<=h.x+h.w&&sw.y>=h.y&&sw.y<=h.y+h.h){id=h.id;break}
+ if(EX.hover!==id){EX.hover=id;reqDraw()}
+ if(EX.hover!==id||id){cv.style.cursor=id?'help':(spaceDown||panMode||tool()==='pan'?'grab':tool()==='select'&&!S.picking?'default':'crosshair')}
+}
+cv.addEventListener('pointermove',e=>{if(e.isPrimary)explainHoverAt(localPos(e))});
 
 function applyOrtho(from, to){
   if (!S.ortho || !from) return to;
@@ -1325,7 +1880,7 @@ function syncTools(){
  $('measure').classList.toggle('on',!free()&&measuring);
  $('pan').classList.toggle('on',panMode||spaceDown);
  $('clearBtn').disabled=!S.entities.length&&!S.cur;
- cv.style.cursor=panStart?'grabbing':spaceDown||panMode||active==='pan'?'grab':active==='select'&&!S.picking?'default':'crosshair';
+ cv.style.cursor=EX.hover?'help':panStart?'grabbing':spaceDown||panMode||active==='pan'?'grab':active==='select'&&!S.picking?'default':'crosshair';
  reqDraw();
 }
 function addPoint(p){
@@ -1370,6 +1925,10 @@ function localPos(e){const r=cv.getBoundingClientRect();return pt(e.clientX-r.le
 cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{
  if(!e.isPrimary)return;
+ if(!free()&&layers.explain&&tool()==='pan'&&!spaceDown&&e.button===0){
+  const m=localPos(e);
+  if(EX.hits.some(h=>h.id==='so'&&m.x>=h.x&&m.x<=h.x+h.w&&m.y>=h.y&&m.y<=h.y+h.h)){EX.hover=null;openSO();return}
+ }
  cv.focus();document.activeElement?.blur();
  const sw=localPos(e);cv.setPointerCapture(e.pointerId);
  if(e.button===2){if(tool()==='line'&&!S.picking)finishLine();else cancel();syncTools();return}
@@ -1391,7 +1950,7 @@ cv.onpointermove=e=>{
  reqDraw();
 };
 cv.onpointerup=cv.onpointercancel=e=>{finishGrip(e.type==='pointercancel');panStart=null;syncTools()};
-cv.onpointerleave=()=>{if(!panStart){S.snapPt=null;reqDraw()}};
+cv.onpointerleave=()=>{if(!panStart){S.snapPt=null;if(EX.hover!==null){EX.hover=null;syncTools()};reqDraw()}};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(localPos(e),e.deltaY<0?1.12:1/1.12);S.snapPt=null},{passive:false});
 $('styles').innerHTML=Object.entries(STYLES).map(([k,v])=>'<button data-style="'+k+'" title="'+v.name+'" aria-label="'+v.name+'"><svg viewBox="0 0 46 10"><path d="M0 5h46" stroke="currentColor" stroke-width="2" stroke-dasharray="'+v.dasharray+'"/></svg></button>').join('');
 for(const el of all('[data-style]'))el.onclick=()=>{
@@ -1627,8 +2186,35 @@ const customFields=[
  ['stack','Stack',100,1300],['reach','Reach',50,1000],['stLen','立管长度 ST',50,1300],['stAng','立管角 STA',10,90,'°'],
  ['htLen','头管长度',10,650],['htAng','头管角',10,90,'°'],['cs','后下叉 CS',100,1200],['drop','五通下沉',-250,250],['wb','轴距 WB',500,3000]
 ];
+const TIPS={
+ bTire:'胎越宽 → 越舒服、抓地越好，能用更低的胎压；越窄 → 更轻、更气动。轮半径按 311 + 胎宽计算，会连带改变五通高度。',
+ bStemLen:'每加长 10 mm，把位大约前伸 10 mm、抬高 2 mm。越长越趴，越短越直立。',
+ bStemAng:'角度越负（如 −17°），把位越低；−6° 装在 73° 头管上时，把立上扬约 11°。',
+ bCover:'上盖和垫圈一起沿转向轴抬高把位：每 10 mm 约高 9.6 mm、后移 2.9 mm。',
+ bSpacer:'每加 10 mm 垫圈，把位约高 9.6 mm、后移 2.9 mm。堆得太多车头会变软，一般不超过 40 mm。',
+ bReach:'弯把从把立中心到握持位的前伸量。越大，手变位越远，上半身拉得越开。',
+ bDrop:'下把位比上把位低多少。越大越低趴、越气动，对腰背柔韧性要求也越高。常见 120–130 mm。',
+ bSaddleH:'五通中心沿座管到坐垫的距离。偏高会让骨盆左右晃、腿后侧紧张；常用 0.883 × 跨高做起点微调，差 5 mm 就能感觉到。',
+ bSetback:'坐垫相对座管轴线再往后移多少。后移多 → 臀腿后侧发力多；后移少 → 大腿前侧多、更气动。'
+};
+const qtipBox=$('qtipBox');
+let qtipEl=null;
+function showQtip(el){
+ qtipEl=el;qtipBox.textContent=el.dataset.tip;qtipBox.hidden=false;
+ const r=el.getBoundingClientRect(),b=qtipBox.getBoundingClientRect();
+ const x=clamp(r.left+r.width/2-b.width/2,10,innerWidth-b.width-10);
+ let y=r.bottom+9;
+ if(y+b.height>innerHeight-10)y=Math.max(10,r.top-b.height-9);
+ qtipBox.style.left=x+'px';qtipBox.style.top=y+'px';
+ qtipBox.classList.add('on');el.classList.add('on');
+}
+function hideQtip(){if(qtipEl)qtipEl.classList.remove('on');qtipEl=null;qtipBox.classList.remove('on');qtipBox.hidden=true}
+document.addEventListener('mouseover',e=>{const q=e.target.closest&&e.target.closest('.qtip');if(q&&q!==qtipEl)showQtip(q)});
+document.addEventListener('mouseout',e=>{const q=e.target.closest&&e.target.closest('.qtip');if(q&&q===qtipEl)hideQtip()});
+document.addEventListener('scroll',hideQtip,true);
+
 function field(id,name,min,max,step,key,unit='mm',v=0){
- return '<div class="field"><label for="'+id+'">'+name+'</label><div class="input"><input type="number" step="any" required min="'+min+'" max="'+max+'" data-step="'+step+'" id="'+id+'" value="'+v+'"><em>'+unit+'</em><button class="step" tabindex="-1" title="减小" data-inc="-1">−</button><button class="step" tabindex="-1" title="增大" data-inc="1">+</button></div></div>';
+ return '<div class="field"><label for="'+id+'">'+name+(TIPS[id]?'<span class="qtip" data-tip="'+TIPS[id]+'">?</span>':'')+'</label><div class="input"><input type="number" step="any" required min="'+min+'" max="'+max+'" data-step="'+step+'" id="'+id+'" value="'+v+'"><em>'+unit+'</em><button class="step" tabindex="-1" title="减小" data-inc="-1">−</button><button class="step" tabindex="-1" title="增大" data-inc="1">+</button></div></div>';
 }
 const fieldTarget=([group,id,name,min,max,step,key])=>key?[S.build,key]:group==='baseFields'?[S,id]:null;
 for(const [group,...spec] of fields)$(group).insertAdjacentHTML('beforeend',field(...spec));
@@ -1699,7 +2285,7 @@ function syncPanel(){
  syncGen();syncTools();updateUndo();
 }
 function estimateNote(f){
- return [f.estimate==='fc'?'轴距约 '+f.wb+' mm，由 FC 与后下叉水平投影估算。':f.estimate?'缺少 WB 和 FC，按前轴水平距 580 mm 示意，轴距约 '+f.wb+' mm。':'',f.estimatedST?'座管长度按 Stack 估算。':''].join('');
+ return [f.estimate==='third'?'轴距约 '+f.wb+' mm，来自第三方推算。':f.estimate==='fc'?'轴距约 '+f.wb+' mm，由前中心距和后下叉各自的水平投影相加估算。':f.estimate?'缺少 WB 和 FC，按前轴水平距 580 mm 示意，轴距约 '+f.wb+' mm。':'',f.estimatedST?'座管长度按 Stack 估算。':''].join('');
 }
 function switchTo(mode){
  if(S.cur?.pts?.length>1)finishLine();
@@ -1729,7 +2315,7 @@ function compare(on){
 }
 $('compare').onclick=()=>compare(!S.ref);
 $('replaceRef').onclick=()=>compare(true);$('closeRef').onclick=()=>compare(false);
-for(const k in layers)$(k).onchange=()=>{layers[k]=$(k).checked;persist();if(k==='overlay'&&autoFit)fit();reqDraw()};
+for(const k in layers)$(k).onchange=()=>{layers[k]=$(k).checked;persist();if(k==='overlay'&&autoFit)fit();if(k==='explain'&&!layers[k])EX.hover=null;if(k==='explain')syncTools();reqDraw()};
 function closePanel(){document.body.classList.remove('panelOpen')}
 $('shade').onclick=$('closePanel').onclick=closePanel;
 $('openPanel').onclick=()=>document.body.classList.add('panelOpen');
@@ -1766,6 +2352,7 @@ function toolHint(){
 }
 function liveUI(){
  const g=geom(),z=S.scale/fitScale;
+ $('teach').classList.toggle('on',layers.explain);$('teach').setAttribute('aria-pressed',layers.explain);
  $('percent').textContent=Math.round(z*100)+'%';
  let r=100;while(r*S.scale>104)r/=2;while(r*S.scale<45)r*=2;
  $('ruler').textContent=fmt(r)+' mm';$('ruler').style.width=r*S.scale+'px';
@@ -1778,7 +2365,7 @@ function liveUI(){
   const d=k=>t?delta(s[k].x-t[k].x)+' / '+delta(s[k].y-t[k].y):'';
   result=metric('<i></i>坐垫 BRP  ·  X / Y',pair(s.seat),'',d('seat'))+
     metric('<i></i>把位 HB  ·  X / Y',pair(s.bar),'',d('bar'))+
-    metric('座把水平距',fix(s.dx),'',t?delta(s.dx-t.dx):'')+metric('座把落差',fix(s.dy),'orange',t?delta(s.dy-t.dy):'');
+    metric('座把水平距',fix(s.dx),'',t?delta(s.dx-t.dx):'')+metric('座把落差',fix(s.dy),'orange',t?delta(s.dy-t.dy):'')+soMetric(buildGeo());
  }else{
   $('resultName').textContent='绘图数据';$('resultUnit').textContent='后轴为原点 · mm';
   const p=S.snapPt||S.mouse,from=S.cur?.pts?.at(-1)||g.bb;
@@ -1826,9 +2413,9 @@ $('details').onclick=()=>{
   const B=buildGeo(),{f,b}=B,s=stats(B);
   title=(b.custom?'自定义 · ':'')+f.m.title+' · '+f.size+' 码';
   html='<h3>接触点坐标 · 相对五通，单位 mm</h3>'+list([['坐垫 BRP',xy(s.seat)],['把位 HB',xy(s.bar)],['弯把前端',xy(s.front)],['下把参考点',xy(s.low)],['坐垫总后移',fix(-s.seat.x)],['座把水平距 / 落差',fix(s.dx)+' / '+fix(s.dy)]])+
-  '<h3>车架与装配</h3>'+list([['Stack / Reach',f.stack+' / '+f.reach],['立管 ST · '+f.stSource,fmt(f.stLen)+' mm · '+(f.stBasis==='cc'?'C–C':'C–T')],['五通至立管顶端',fmt(f.stTopLen)],['五通至上管交点 / 后上叉接点',fmt(f.ttAt)+' / '+fmt(f.stayAt)],['立管角 / 头管角',f.stAng+'° / '+f.htAng+'°'],['跨高 / Trail（原表）',fmt(f.so)+' / '+fmt(f.trail)],['把组',BARS.find(x=>x.id===b.barId).name],['把立 / 角度',b.stemLen+' / '+b.stemAng+'°'],['垫圈含上盖',fmt(b.spacer+b.cover)],['坐高 / 额外后移',b.saddleH+' / '+b.setback]])+'<p>'+estimateNote(f)+'上管和后上叉接点为示意值，可在「编辑几何」中按实测修改。</p>';
+  '<h3>车架与装配</h3>'+list([['Stack / Reach',f.stack+' / '+f.reach],['立管 ST · '+f.stSource,fmt(f.stLen)+' mm · '+(f.stBasis==='cc'?'C–C':'C–T')],['五通至立管顶端',fmt(f.stTopLen)],['五通至上管交点 / 后上叉接点',fmt(f.ttAt)+' / '+fmt(f.stayAt)],['立管角 / 头管角',f.stAng+'° / '+f.htAng+'°'],['车架跨高 · '+soInfo(B).source,soInfo(B).label+' mm'],['Trail（原表）',fmt(f.trail)],['把组',BARS.find(x=>x.id===b.barId).name],['把立 / 角度',b.stemLen+' / '+b.stemAng+'°'],['垫圈含上盖',fmt(b.spacer+b.cover)],['坐高 / 额外后移',b.saddleH+' / '+b.setback]])+'<p>'+estimateNote(f)+'各车型侧影按实车照估绘，合并条目采用 SL8、Reacto TEAM、TCR 外形。上管和后上叉接点为示意值，可在「编辑几何」中按实测修改。</p>';
  }
- html+='<h3>轮组和五通 · 相对后轴，单位 mm</h3>'+list([['轮半径 R',fmt(g.R)],['轴距 WB',fmt(g.wb)],['后下叉 CS / 水平投影',fmt(g.cs)+' / '+fix(g.proj)],['五通下沉 / 离地高度',fmt(g.drop)+' / '+fix(g.R-g.drop)],['后轴 RA',xy(g.rear)],['前轴 FA',xy(g.front)],['五通 BB',xy(g.bb)]]);
+ html+='<h3>轮组和五通 · 相对后轴，单位 mm</h3><p>后轴为原点，前轴在同一高度。五通向前 √(CS² − Drop²)，向下 Drop。</p>'+list([['轮半径 R',fmt(g.R)],['轴距 WB',fmt(g.wb)],['后下叉 CS / 水平投影',fmt(g.cs)+' / '+fix(g.proj)],['五通下沉 / 离地高度',fmt(g.drop)+' / '+fix(g.R-g.drop)],['后轴 RA',xy(g.rear)],['前轴 FA',xy(g.front)],['五通 BB',xy(g.bb)],['后轴至五通实算距离',fmt(dist(g.rear,g.bb))+' mm']]);
  dialog(title,html);
 };
 $('help').onclick=()=>dialog('操作指南',`<h3>装车模拟</h3>
@@ -1836,7 +2423,8 @@ $('help').onclick=()=>dialog('操作指南',`<h3>装车模拟</h3>
 <p>橙线连接五通中心 BB、坐垫参考点 BRP 和把立末端中心 HB。坐标按 X / Y 显示，原点为 BB，向前、向上为正，单位 mm。坐高沿座管轴计算，再叠加水平后移。座把落差为 BRP 高度减 HB 高度。</p>
 <p>按 L 画辅助线，每点两次画一条。按住 Shift 锁定水平、垂直或 45°。按 M 测量，可吸附端点、交点和线上的垂足。辅助线以 BB 为基准，换尺码时保留。按 Ctrl+Z 撤销，或在图层中清空。</p>
 <p>在右上角「显示图层」调节整车不透明度。调到 0% 可单看几何。点「实车图」可翻看参考照片。后上叉接点和管型按照片估绘，Y1Rs 的折角仅用于外形示意，中心线按有效立管角绘制。</p>
-<p>本图只表达几何关系。管形、弯把曲线、轮组和传动为示意，轮半径按 311 + 胎宽计算。下把参考点使用弯把 Reach 和 Drop。未计把立夹环中心高度、手变安装角度等因素。尺码数据沿用原文件，缺项用横线或估算提示标出。</p>
+<p>勾选「显示图层 → 讲解模式」后，装车图上会出现各几何参数的问号标注，鼠标悬停即可看这个参数对骑行感受的影响和参考区间；左侧参数名后的小问号同理。数值影响为经验规律，实际感受还取决于管型、材料、轮组与胎压。</p>
+<p>本图只表达几何关系。管形、弯把曲线、轮组和传动为示意，轮半径按 311 + 胎宽计算。下把参考点使用弯把 Reach 和 Drop。未计把立夹环中心高度、手变安装角度等因素。尺码数据以原文件为基础，缺项用横线或估算提示标出。点底部「车架跨高」输入光脚跨高或实测值，也可在讲解模式点选跨高标记。</p>
 <h3>自由设计</h3>
 <p>从尺码库导入轮组与五通基准，或生成可编辑的车架线稿。点击画线，双击、右键或 <kbd>Enter</kbd> 结束。<kbd>Shift</kbd> 约束到 45° 的倍数。坐标支持 100,50、@20,10 和 @490&lt;105.2。角度从水平向前逆时针计算。</p>
 <p>用「选择」拖动端点，重合端点会一起移动。按住 <kbd>Alt</kbd> 可单独移动。选中一条直线或一个圆，点击「编辑」可输入精确尺寸。</p>
@@ -1875,14 +2463,14 @@ function library(){
   $('srcNote').textContent=m.sub+'。'+m.src;
   $('sizeNote').textContent=estimateNote(f);
   $('sizeTitle').textContent=m.title+' · '+f.size+' 码　立管 ST '+(f.estimatedST?'≈ ':'')+fmt(f.stLen)+' mm';
-  $('geoTable').innerHTML='<thead><tr><th>尺码</th>'+FIELDS.map(([label])=>'<th>'+label+'</th>').join('')+'</tr></thead><tbody>'+m.sizes.map((size,j)=>'<tr data-index="'+j+'" tabindex="0" class="'+(j===i?'on':'')+'"><td>'+size+'</td>'+FIELDS.map(([,k])=>'<td>'+fmt(m[k]?.[j])+'</td>').join('')+'</tr>').join('')+'</tbody>';
+  $('geoTable').innerHTML='<thead><tr><th>尺码</th>'+FIELDS.map(([label])=>'<th>'+label+'</th>').join('')+'</tr></thead><tbody>'+m.sizes.map((size,j)=>'<tr data-index="'+j+'" tabindex="0" class="'+(j===i?'on':'')+'"><td>'+size+'</td>'+FIELDS.map(([,k])=>'<td>'+(k==='so'?soInfo(buildGeo({...b,sizeIdx:j}),true).label:k==='wb'&&(m.wb==null||m.id==='y1rs')?'≈ '+frameProps({...b,sizeIdx:j}).wb:fmt(m[k]?.[j]))+'</td>').join('')+'</tr>').join('')+'</tbody>';
   all('#geoTable tbody tr').forEach(el=>{
    el.onclick=()=>{b.sizeIdx=+el.dataset.index;update()};
    el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};
   });
   preview(b);
  }
- dialog('车架尺码库','<div id="libraryTop"><canvas id="pv"></canvas><div><label class="select"><select id="libModel" aria-label="查看车型">'+modelOptions+'</select></label><h3 id="sizeTitle"></h3><p id="srcNote"></p><div class="unavailable" id="sizeNote"></div></div></div><div class="tableScroll"><table id="geoTable"></table></div><p class="note">点击行选择尺码。长度为 mm，角度为 °。横线表示原表未收录。预览和自由设计基准按 700 × 28C 计算。</p>',
+ dialog('车架尺码库','<div id="libraryTop"><canvas id="pv"></canvas><div><label class="select"><select id="libModel" aria-label="查看车型">'+modelOptions+'</select></label><h3 id="sizeTitle"></h3><p id="srcNote"></p><div class="unavailable" id="sizeNote"></div></div></div><div class="tableScroll"><table id="geoTable"></table></div><p class="note">点击行选择尺码。长度为 mm，角度为 °。≈ 为估算，跨高缺项按上管中部上缘估算，表值不含个人实测。预览和自由设计基准按 700 × 28C 计算。</p>',
  [['仅用作绘图基准',()=>draftFrom(b,false)],['生成车架线稿',()=>draftFrom(b,true)],['用此尺码装车',()=>{closeDialog();closePanel();applyModel(b.modelId,b.sizeIdx)},'accent']],'wide');
  $('libModel').value=b.modelId;
  $('libModel').onchange=e=>{b.modelId=e.target.value;b.sizeIdx=Math.floor(libById(b.modelId).sizes.length/2);update()};
@@ -1912,10 +2500,10 @@ function exportPNG(){
    text('后轴原点    '+xy(g.rear)+'       前轴    '+xy(g.front)+'       五通    '+xy(g.bb)+'       轮半径    '+fix(g.R),44,base+135,20);
   }else{
    const s=stats(B),b=B.b;
-   slot(44,'坐垫 BRP   /   X, Y',xy(s.seat));slot(426,'把位 HB   /   X, Y',xy(s.bar));slot(815,'座把水平距',fix(s.dx));slot(1200,'座把落差',fix(s.dy),orange);
+   slot(44,'坐垫 BRP   /   X, Y',xy(s.seat));slot(426,'把位 HB   /   X, Y',xy(s.bar));slot(815,'座把水平距',fix(s.dx));slot(1060,'座把落差',fix(s.dy),orange);slot(1300,'跨高 · '+soInfo(B).source,soInfo(B).label,'#007975');
    const bar=BARS.find(a=>a.id===b.barId);
    text('坐高 '+b.saddleH+'    额外后移 '+b.setback+'      /      把立 '+b.stemLen+' mm  '+b.stemAng+'°    上盖及垫圈 '+fmt(b.cover+b.spacer)+'      /      '+bar.name+'   R '+b.reach+'   D '+b.drop+'      /      Stack '+B.f.stack+'    Reach '+B.f.reach,44,base+129,19);
-   let info='坐标原点为五通  ·  弯把前端 '+xy(s.front)+'    下把参考 '+xy(s.low)+'    轴距 '+(B.f.estimate?'≈ ':'')+fmt(g.wb)+'    跨高 '+fmt(B.f.so)+'    Trail '+fmt(B.f.trail);
+   let info='坐标原点为五通  ·  弯把前端 '+xy(s.front)+'    下把参考 '+xy(s.low)+'    轴距 '+(B.f.estimate?'≈ ':'')+fmt(g.wb)+'    Trail '+fmt(B.f.trail);
    info+='    ST '+(B.f.estimatedST?'≈ ':'')+fmt(B.f.stLen)+' '+(B.f.stBasis==='cc'?'C–C':'C–T');
    if(S.ref){const r=buildGeo(S.ref);info+='    紫色基准 '+r.f.m.tag+' '+r.f.size+' 码'}
    text(info,44,base+166,17,lite);
@@ -1981,11 +2569,11 @@ $('photoBtn').onclick=()=>{
 };
 
 // 工程兼容 v2 的 S、build 和 entities，并单独保存自由设计基准。
-const KEY='frameGeo.v3',past=[],future=[];
+const KEY='frameGeo.v4.profiles',past=[],future=[];
 function designBase(){return {tire:S.tire,wb:S.wb,cs:S.cs,drop:S.drop}}
 function project(){
  const g=geom();
- return {version:3,guides:S.guides,S:free()?designBase():{wb:g.wb,tire:S.build.tire,cs:g.cs,drop:g.drop},design:designBase(),mode:S.mode,build:S.build,entities:S.entities,ref:S.ref,layers,bikeOpacity,snapGrid:S.snapGrid};
+ return {version:3,inseam:S.inseam,soMeasures:S.soMeasures,guides:S.guides,S:free()?designBase():{wb:g.wb,tire:S.build.tire,cs:g.cs,drop:g.drop},design:designBase(),mode:S.mode,build:S.build,entities:S.entities,ref:S.ref,layers,bikeOpacity,snapGrid:S.snapGrid};
 }
 function state(){return JSON.stringify(project())}
 function snapshot(){past.push(state());if(past.length>100)past.shift();future.length=0;updateUndo()}
@@ -2051,7 +2639,9 @@ function parseProject(o){
   check(Number.isFinite(e.r)&&e.r>=0&&e.r<=1e6);return {...item,c:point(e.c),r:e.r};
  });
  const guides=(o.guides??[]).map(line=>{check(Array.isArray(line)&&line.length===2);return line.map(point)});
- return {...base,guides,entities,build:b,ref:o.ref?validBuild(o.ref):null,mode:o.mode==='build'?'build':'free',id:entities.length+1,snapGrid:o.snapGrid!==false};
+ const inseam=validMM(o.inseam)?o.inseam:null;
+ const soMeasures=Object.fromEntries(Object.entries(o.soMeasures||{}).filter(([key,v])=>key.startsWith('so-')&&validMM(v)));
+ return {...base,inseam,soMeasures,guides,entities,build:b,ref:o.ref?validBuild(o.ref):null,mode:o.mode==='build'?'build':'free',id:entities.length+1,snapGrid:o.snapGrid!==false};
 }
 function loadProject(o,record=true){
  const data=parseProject(o);
