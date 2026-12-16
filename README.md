@@ -1,4 +1,4 @@
-# Frame Geo 4 · 车架几何台
+# Frame Geo 5.2 · 车架几何台
 
 [直接使用在线版 ↗](https://zh3538925481-gif.github.io/fram-geo/)
 
