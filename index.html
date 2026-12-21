@@ -5131,7 +5131,7 @@ function solveDialog(){
    '<canvas id="fitIntro" aria-label="以五通 BB 为原点，坐垫参考点 BRP 和把位参考点 HB"></canvas>'+
    route('fitKnown','cross','知道，直接填坐标','输入 BRP 和 HB，或从画布读取')+
    route('fitQuick','bike','不知道，1 分钟快速定位','有光脚跨高或坐高就能开始')+
-   route('fitPhoto','image','拍照量体','一张全身照，量出光脚跨高后按跨高选码'));
+   route('fitPhoto','image','拍照量体','一张全身照，估尺寸并推测坐垫 / 把位 XY'));
   fitSketch($('fitIntro'),source,true);
   on('fitKnown',coordinates);on('fitQuick',measurements);on('fitPhoto',photo);
  }
@@ -5189,12 +5189,23 @@ function solveDialog(){
   on('readSeat',()=>{$('fitSeat').value=before.saddleH;sync()});
   on('refSeat',()=>{$('fitSeat').value=ref.saddleH;sync()});sync();
  }
- // 拍照量体：选图 → MediaPipe 找关键点 → 拖两条线标头顶/脚底 → 估光脚跨高 → 按跨高推荐尺码。
+ // 拍照量体：选图 → MediaPipe 找关键点 → 拖两条线标头顶/脚底 → 估尺寸 → 推测坐垫/把位 XY → 试装对比。
  const PH_TIP='光脚、贴身衣物，正面站直，双臂略张，手机保持水平并拍全头顶到脚底。照片只在本机浏览器里识别，不会上传。';
+ // 固定姿态：躯干 34°、上鲍 −55°、前鲍 −40°（均对水平线），让跮高 800 得到闪电 54 / 梅花 485。
+ const PH_POSE={torso:34,upper:-55,fore:-40};
+ function phTarget(){
+  const H=fitRound(ph.leg*seatFactor),a=rad(73.5),bx=-H*Math.cos(a),by=H*Math.sin(a);
+  const hip=pt(bx-25,by+75),t=rad(PH_POSE.torso);
+  const sh=pt(hip.x+ph.torso*Math.cos(t),hip.y+ph.torso*Math.sin(t));
+  const u=rad(PH_POSE.upper),f=rad(PH_POSE.fore);
+  const el=pt(sh.x+ph.upper*Math.cos(u),sh.y+ph.upper*Math.sin(u));
+  const wr=pt(el.x+ph.fore*Math.cos(f),el.y+ph.fore*Math.sin(f));
+  return [bx,by,wr.x-120,wr.y-15];
+ }
  function photo(){
   known=false;resultsBack=null;
   const h=ph?.height;
-  page('拍照量体','<div class="fgLead">一张全身照 + 身高，量出光脚跨高</div>'+
+  page('拍照量体','<div class="fgLead">一张全身照 + 身高，估尺寸并推测坐垫 / 把位 XY</div>'+
    '<div class="fgGrid">'+num('phHeight','身高',h||null,'例如 1750',1300,2200)+'</div>'+
    '<div class="fgHint" id="phStatus" aria-live="polite">'+PH_TIP+'</div>'+
    '<details class="fgMore"><summary>怎么拍？</summary><p>站到离墙半米、光线均匀的地方，手机放到腰高，不要仰拍或俯拍，头顶和脚底都留一点余量。</p><p>第一次用需要联网下载约 6 MB 的识别模型，之后浏览器会缓存。没网就用「快速定位」。</p></details>'+
@@ -5236,13 +5247,25 @@ function solveDialog(){
  function phMeasure(){
   const k=ph.height/(ph.footY-ph.headY);
   const P=i=>pt(ph.pts[i].x*ph.w,ph.pts[i].y*ph.h);
-  const hip=pt((P(23).x+P(24).x)/2,(P(23).y+P(24).y)/2);
+  const md=(a,b)=>pt((P(a).x+P(b).x)/2,(P(a).y+P(b).y)/2);
+  const dl=(a,b)=>dist(P(a),P(b));
+  const sh=md(11,12),hip=md(23,24);
   ph.leg=Math.round((ph.footY-hip.y)*k*.89);
+  ph.torso=Math.round(dist(sh,hip)*k);
+  ph.upper=Math.round((dl(11,13)+dl(12,14))/2*k);
+  ph.fore=Math.round((dl(13,15)+dl(14,16))/2*k);
+  ph.shoulder=Math.round(dl(11,12)*k);
+  ph.thigh=Math.round((dl(23,25)+dl(24,26))/2*k);
+  ph.calf=Math.round((dl(25,27)+dl(26,28))/2*k);
  }
  function phFill(){
-  const el=$('phLeg');if(el&&document.activeElement!==el)el.value=ph.leg;
+  for(const [id,key] of [['phLeg','leg'],['phTorso','torso'],['phUpper','upper'],['phFore','fore']]){
+   const el=$(id);if(el&&document.activeElement!==el)el.value=ph[key];
+  }
   const o=$('phOthers');
-  if(o)o.textContent='跨高按「脚底线到髋关节关键点的高度 × 0.89」估算，有实测跨高请直接改填。';
+  if(o)o.textContent='参考：肩宽 '+ph.shoulder+' · 大腿 '+ph.thigh+' · 小腿 '+ph.calf+' mm。跨高按髋关节高度 × 0.89 估算，有实测请直接改填。';
+  const xy=$('phXY');
+  if(xy&&ph.leg>0&&ph.torso>0&&ph.upper>0&&ph.fore>0){const t=phTarget();xy.innerHTML='<span>坐高 <b>'+fmt(fitRound(ph.leg*seatFactor))+'</b> mm</span>　<span>坐垫 XY <b>'+pairXY(t.slice(0,2))+'</b></span>　<span>把位 XY <b>'+pairXY(t.slice(2))+'</b></span>';}
  }
  function phDraw(){
   const cv=$('phCv');if(!cv||!ph)return;
@@ -5275,18 +5298,20 @@ function solveDialog(){
  }
  function review(){
   page('核对量体结果',
-   '<div class="fgGuide">拖动照片上的两条横线，对准头顶和脚底，跨高会跟着重算。数字不对可以直接改。</div>'+
+   '<div class="fgGuide">拖动照片上的两条横线，对准头顶和脚底，数字会跟着重算。哪个不对就直接改。</div>'+
    '<canvas id="phCv" aria-label="照片与识别到的人体关键点"></canvas>'+
-   '<div class="fgGrid">'+num('phLeg','光脚跨高',ph.leg,'例如 800',600,1200)+'</div>'+
-   '<div class="fgFine" id="phOthers"></div>'+
+   '<div class="fgGrid">'+num('phLeg','光脚跨高',ph.leg,'例如 800',600,1200)+num('phTorso','躯干长',ph.torso,'',300,800)+num('phUpper','上臂长',ph.upper,'',150,500)+num('phFore','前臂长',ph.fore,'',150,450)+'</div>'+
+   '<div class="fgFine" id="phOthers"></div>'+hint('phXY')+
+   '<details class="fgMore"><summary>XY 是怎么推的？</summary><p>坐高 = 光脚跨高 × 0.883，坐垫按有效座管角 73.5° 放在五通后方；假定髋关节在坐垫参考点上方 75 mm、后方 25 mm，肩 = 髋 + 躯干长（躯干与水平线 34°），再接上臂（−55°）和前臂（−40°）得到手腕，手腕往前 120 mm、往上 15 mm 当作把立末端中心 HB。</p><p>照片估的是估算值、误差不小，结果只能当试装起点；估不准就改数字，或在结果页±10 mm 微调。</p></details>'+
    '<div class="fgTools">'+action('phRepick','换一张照片')+'</div>',
    photo,()=>{
-    legUsed=ph.leg;height=fitRound(legUsed*seatFactor);leg=null;base=null;target=null;resultsBack=review;results();
-   },'按跨高推荐');
+    legUsed=ph.leg;height=fitRound(legUsed*seatFactor);leg=null;base=null;target=phTarget();resultsBack=review;results();
+   },'查看试装');
   on('phRepick',photo);
   phDraw();phDrag($('phCv'));phFill();
-  const el=$('phLeg'),chk=()=>{main().disabled=!(yes('phLeg')&&number('phLeg')>0)};
-  el.oninput=()=>{if(el.validity.valid)ph.leg=el.valueAsNumber;chk()};
+  const ids=[['phLeg','leg'],['phTorso','torso'],['phUpper','upper'],['phFore','fore']];
+  const chk=()=>{main().disabled=!ids.every(([id])=>yes(id)&&number(id)>0)};
+  for(const [id,key] of ids){const el=$(id);el.oninput=()=>{if(el.validity.valid)ph[key]=el.valueAsNumber;chk();phFill()}}
   chk();
  }
  function bike(){
