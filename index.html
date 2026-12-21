@@ -431,6 +431,7 @@ button.fgChoice{display:block;white-space:normal;flex:1;max-width:calc(50% - 7px
 #fitVerdict{color:#1e6964;font-size:13px;font-weight:500;margin-top:15px;line-height:1.6}
 #fitPane .warn{color:#ad4518}
 .fgHint.warn{background:#fff2eb}
+#phCv{display:block;max-width:100%;max-height:44vh;margin:0 auto;border-radius:8px;background:#f1f5f7;touch-action:none;user-select:none}
 #fitDetails{margin-top:6px}
 #fitNumbers>div{border-bottom:1px solid #e1e7ea;display:flex;justify-content:space-between;gap:14px;padding:7px 0;color:var(--dim)}
 #fitNumbers strong{font-weight:550;color:var(--navy);text-align:right}
@@ -4307,7 +4308,7 @@ function trackDialog(e){
 modal.addEventListener('input',trackDialog,true);
 modal.addEventListener('change',trackDialog,true);
 modal.addEventListener('click',e=>{
- if(e.target.closest('#fitPane button:not(#fitQuick,#fitKnown,#fitSettings)'))unsavedDialog=true;
+ if(e.target.closest('#fitPane button:not(#fitQuick,#fitKnown,#fitPhoto,#fitSettings)'))unsavedDialog=true;
 },true);
 $('closeDialog').onclick=requestExit;$('stayHere').onclick=keepDialog;$('leaveHere').onclick=closeDialog;
 modal.addEventListener('cancel',e=>{e.preventDefault();requestExit()});
@@ -5066,11 +5067,36 @@ function fitSketch(el,b,labels=false){
  }finally{ctx=old}
 }
 
+// 拍照量体用的姿态识别引擎：模型和 wasm 走 TT-BikeFit 仓库的 jsDelivr 镜像（国内可直连），只在本机浏览器里算，照片不上传。
+const POSE_MIRRORS=['https://cdn.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/','https://fastly.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/','https://gcore.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/'];
+let posePromise=null;
+function loadPoseEngine(step){
+ if(posePromise)return posePromise;
+ posePromise=(async()=>{
+  let base=null;
+  for(const b of POSE_MIRRORS){
+   try{const r=await fetch(b+'vendor/mediapipe/vision_bundle.mjs');if(r.ok){try{r.body?.cancel?.()}catch{}base=b;break}}catch{}
+  }
+  if(!base)throw new Error('识别引擎下载失败，请检查网络后重试');
+  step&&step('正在下载识别引擎…');
+  const mod=await import(base+'vendor/mediapipe/vision_bundle.mjs');
+  const vision=await mod.FilesetResolver.forVisionTasks(base+'vendor/mediapipe/wasm');
+  step&&step('正在下载识别模型（约 6 MB）…');
+  const buf=new Uint8Array(await (await fetch(base+'models/pose_landmarker_lite.task')).arrayBuffer());
+  const opts=delegate=>({baseOptions:{modelAssetBuffer:buf.slice(),delegate},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.3,minPosePresenceConfidence:.3});
+  try{return await mod.PoseLandmarker.createFromOptions(vision,opts('GPU'))}
+  catch{return await mod.PoseLandmarker.createFromOptions(vision,opts('CPU'))}
+ })();
+ posePromise.catch(()=>{posePromise=null});
+ return posePromise;
+}
 function solveDialog(){
  const before=structuredClone(S.build),ref=S.ref?structuredClone(S.ref):null,source=ref||before;
  let origin=structuredClone(source),raw=[null,null,null,null],copied=null;
  let leg=S.inseam,seat=null,known=false,own=true,span=null,drop=null,manualLeg=!!leg;
  let target=null,base=null,height=null,legUsed=null,selection=null,trialBikes=[];
+ // 拍照量体：ph 存照片、关键点和估算尺寸；resultsBack 让试装页的「上一步」回到姿势页。
+ let ph=null,phStyle='balanced',phFlex=1,resultsBack=null;
  const config={model:libById(before.modelId)?.tt?'all':before.modelId,width:before.hbWidth||0,min:70,max:140,space:30,back:20,postOffset:'auto',postLen:before.postLen??350,cover:special(before)?10:before.cover,reuse:false,clear:false};
  const num=(id,name,n,hint,min,max,unit='mm',required=false)=>'<label class="fgField"><span>'+name+'</span><span class="fgBox"><input type="number" step="any" id="'+id+'" aria-label="'+name+'" min="'+min+'" max="'+max+'" value="'+(n??'')+'" placeholder="'+hint+'" '+(required?'required ':'')+(min>=0?'inputmode="decimal"':'')+' autocomplete="off">'+(unit?'<small>'+unit+'</small>':'')+'</span></label>';
  const select=(id,label,opts)=>'<label class="fgField"><span>'+label+'</span><span class="select"><select aria-label="'+label+'" id="'+id+'">'+opts+'</select></span></label>';
@@ -5099,13 +5125,15 @@ function solveDialog(){
   $('dialogTitle').tabIndex=-1;$('dialogTitle').focus({preventScroll:true});
  }
  function start(){
+  resultsBack=null;
   const route=(id,k,name,sub)=>'<button type="button" class="fgRoute" id="'+id+'"><i>'+icon(k)+'</i><span><b>'+name+'</b><small>'+sub+'</small></span><span aria-hidden="true">›</span></button>';
   page('反向装车','<div class="fgQuestion">知道坐垫和把位的 XY 坐标吗？</div>'+
    '<canvas id="fitIntro" aria-label="以五通 BB 为原点，坐垫参考点 BRP 和把位参考点 HB"></canvas>'+
    route('fitKnown','cross','知道，直接填坐标','输入 BRP 和 HB，或从画布读取')+
-   route('fitQuick','bike','不知道，1 分钟快速定位','有光脚跨高或坐高就能开始'));
+   route('fitQuick','bike','不知道，1 分钟快速定位','有光脚跨高或坐高就能开始')+
+   route('fitPhoto','image','拍照量体','一张全身照 + 身高，先估跨高、躯干和臂长'));
   fitSketch($('fitIntro'),source,true);
-  on('fitKnown',coordinates);on('fitQuick',measurements);
+  on('fitKnown',coordinates);on('fitQuick',measurements);on('fitPhoto',photo);
  }
  function coordinates(){
   known=true;
@@ -5160,6 +5188,150 @@ function solveDialog(){
   $('fitLeg').oninput=$('fitSeat').oninput=sync;
   on('readSeat',()=>{$('fitSeat').value=before.saddleH;sync()});
   on('refSeat',()=>{$('fitSeat').value=ref.saddleH;sync()});sync();
+ }
+ // 拍照量体：选图 → MediaPipe 找关键点 → 拖两条线标头顶/脚底 → 估尺寸 → 选风格估 BRP/HB。
+ const PH_STYLES=[['endurance','舒适耐力',45,-55,30],['balanced','均衡运动',40,-55,25],['race','激进竞赛',35,-60,20]];
+ const PH_FLEX=[['指尖能握住脚尖',-4],['指尖碰到脚尖',0],['指尖到脚踝',4],['指尖只到小腿',8]];
+ const PH_TIP='光脚、贴身衣物，正面站直，双臂略张，手机保持水平并拍全头顶到脚底。照片只在本机浏览器里识别，不会上传。';
+ function phTarget(){
+  const s=PH_STYLES.find(x=>x[0]===phStyle)||PH_STYLES[1],df=PH_FLEX[phFlex]?.[1]??0;
+  const H=fitRound(ph.leg*seatFactor),a=rad(73.5),bx=-H*Math.cos(a),by=H*Math.sin(a);
+  const hip=pt(bx-25,by+75),t=rad(s[2]+df);
+  const sh=pt(hip.x+ph.torso*Math.cos(t),hip.y+ph.torso*Math.sin(t));
+  const u=rad(s[3]),f=rad(s[3]+s[4]);
+  const el=pt(sh.x+ph.upper*Math.cos(u),sh.y+ph.upper*Math.sin(u));
+  const wr=pt(el.x+ph.fore*Math.cos(f),el.y+ph.fore*Math.sin(f));
+  return [bx,by,wr.x-120,wr.y-15];
+ }
+ function photo(){
+  known=false;resultsBack=null;
+  const h=ph?.height;
+  page('拍照量体','<div class="fgLead">一张全身照 + 身高，先估跨高、躯干和臂长</div>'+
+   '<div class="fgGrid">'+num('phHeight','身高',h||null,'例如 1750',1300,2200)+'</div>'+
+   '<div class="fgHint" id="phStatus" aria-live="polite">'+PH_TIP+'</div>'+
+   '<details class="fgMore"><summary>怎么拍？</summary><p>站到离墙半米、光线均匀的地方，手机放到腰高，不要仰拍或俯拍，头顶和脚底都留一点余量。</p><p>第一次用需要联网下载约 6 MB 的识别模型，之后浏览器会缓存。没网就用「快速定位」。</p></details>'+
+   '<input type="file" id="phFile" accept="image/*" hidden>',start,()=>{
+    const v=number('phHeight'),st=$('phStatus');
+    if(!yes('phHeight')||!v){st.textContent='请先填身高（毫米，175 cm 填 1750）。';st.classList.add('warn');$('phHeight').focus();return}
+    $('phFile').click();
+   },'选择照片 / 拍照');
+  $('phHeight').oninput=()=>{const st=$('phStatus');st.classList.remove('warn');st.textContent=PH_TIP};
+  $('phFile').onchange=e=>{
+   const f=e.target.files[0];e.target.value='';if(!f)return;
+   const v=number('phHeight');if(!yes('phHeight')||!v)return;
+   phAnalyze(f,v);
+  };
+ }
+ async function phAnalyze(file,hm){
+  const set=(t,w)=>{const el=$('phStatus');if(!el)return;el.textContent=t;el.classList.toggle('warn',!!w)};
+  set('正在读取照片…');main().disabled=true;
+  try{
+   const img=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('照片打不开'))};i.src=u});
+   const MAX=900,sc=Math.min(1,MAX/Math.max(img.naturalWidth,img.naturalHeight));
+   const w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc));
+   const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
+   const engine=await loadPoseEngine(set);
+   set('正在识别身体关键点…');
+   const out=engine.detect(cv),pts=out?.landmarks?.[0];
+   if(!pts)throw new Error('没识别到人。请用正面全身、光线充足的照片再试');
+   const foot=Math.max(...[27,28,29,30,31,32].map(i=>pts[i].y*h));
+   const eye=(pts[2].y*h+pts[5].y*h)/2;
+   if(foot-eye<h*.2)throw new Error('只拍到了半身或看不清脚。请确认头顶和脚底都在画面里');
+   const guess=(foot-eye)/.915;
+   ph={cv,pts,w,h,height:hm,headY:eye-.065*guess,footY:foot+.02*guess};
+   phMeasure();review();
+  }catch(err){
+   set('没成：'+((err&&err.message)||err)+'。换一张照片，或改用「快速定位」',true);
+   const b=main();if(b)b.disabled=false;
+  }
+ }
+ function phMeasure(){
+  const k=ph.height/(ph.footY-ph.headY);
+  const P=i=>pt(ph.pts[i].x*ph.w,ph.pts[i].y*ph.h);
+  const md=(a,b)=>pt((P(a).x+P(b).x)/2,(P(a).y+P(b).y)/2);
+  const dl=(a,b)=>dist(P(a),P(b));
+  const sh=md(11,12),hip=md(23,24);
+  ph.leg=Math.round((ph.footY-hip.y)*k*.89);
+  ph.torso=Math.round(dist(sh,hip)*k);
+  ph.upper=Math.round((dl(11,13)+dl(12,14))/2*k);
+  ph.fore=Math.round((dl(13,15)+dl(14,16))/2*k);
+  ph.shoulder=Math.round(dl(11,12)*k);
+  ph.thigh=Math.round((dl(23,25)+dl(24,26))/2*k);
+  ph.calf=Math.round((dl(25,27)+dl(26,28))/2*k);
+ }
+ function phFill(){
+  for(const [id,key] of [['phLeg','leg'],['phTorso','torso'],['phUpper','upper'],['phFore','fore']]){
+   const el=$(id);if(el&&document.activeElement!==el)el.value=ph[key];
+  }
+  const o=$('phOthers');
+  if(o)o.textContent='参考：肩宽 '+ph.shoulder+' · 大腿 '+ph.thigh+' · 小腿 '+ph.calf+' mm。跨高按髋关节高度 × 0.89 估算，有实测请直接改填。';
+ }
+ function phDraw(){
+  const cv=$('phCv');if(!cv||!ph)return;
+  cv.width=ph.w;cv.height=ph.h;
+  const c=cv.getContext('2d');c.drawImage(ph.cv,0,0);
+  const X=i=>ph.pts[i].x*ph.w,Y=i=>ph.pts[i].y*ph.h,lw=Math.max(2,ph.w/320);
+  const bones=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+  c.strokeStyle='rgba(0,115,105,.85)';c.fillStyle='rgba(0,115,105,.95)';c.lineWidth=lw;
+  for(const [a,b] of bones){c.beginPath();c.moveTo(X(a),Y(a));c.lineTo(X(b),Y(b));c.stroke()}
+  for(const i of [11,12,13,14,15,16,23,24,25,26,27,28]){c.beginPath();c.arc(X(i),Y(i),Math.max(3,ph.w/180),0,7);c.fill()}
+  c.font='bold '+Math.max(12,Math.round(ph.w/42))+'px Segoe UI,sans-serif';c.textBaseline='bottom';
+  for(const [y,label] of [[ph.headY,'头顶'],[ph.footY,'脚底']]){
+   c.strokeStyle='#e84a15';c.lineWidth=lw;c.setLineDash([ph.w/48,ph.w/90]);
+   c.beginPath();c.moveTo(0,y);c.lineTo(ph.w,y);c.stroke();c.setLineDash([]);
+   c.fillStyle='#fff';c.fillText(label,7,y-3);c.fillStyle='#e84a15';c.fillText(label,6,y-4);
+  }
+ }
+ function phDrag(cv){
+  let which=null;
+  const cy=e=>{const r=cv.getBoundingClientRect();return (e.clientY-r.top)*cv.height/(r.height||1)};
+  const hit=e=>{const r=cv.getBoundingClientRect(),t=22*cv.height/(r.height||1),y=cy(e);return Math.abs(y-ph.headY)<Math.abs(y-ph.footY)?(Math.abs(y-ph.headY)<t?'head':null):(Math.abs(y-ph.footY)<t?'foot':null)};
+  cv.onpointerdown=e=>{which=hit(e);if(!which)return;try{cv.setPointerCapture(e.pointerId)}catch{}e.preventDefault()};
+  cv.onpointermove=e=>{
+   if(!which){cv.style.cursor=hit(e)?'ns-resize':'default';return}
+   const y=clamp(cy(e),0,cv.height);
+   if(which==='head')ph.headY=Math.min(y,ph.footY-40);else ph.footY=Math.max(y,ph.headY+40);
+   phMeasure();phDraw();phFill();
+  };
+  cv.onpointerup=cv.onpointercancel=()=>{which=null};
+ }
+ function review(){
+  page('核对量体结果',
+   '<div class="fgGuide">拖动照片上的两条横线，对准头顶和脚底。数字不对可以直接改。</div>'+
+   '<canvas id="phCv" aria-label="照片与识别到的人体关键点"></canvas>'+
+   '<div class="fgGrid">'+num('phLeg','光脚跨高',ph.leg,'',600,1200)+num('phTorso','躯干长',ph.torso,'',300,800)+num('phUpper','上臂长',ph.upper,'',150,500)+num('phFore','前臂长',ph.fore,'',150,450)+'</div>'+
+   '<div class="fgFine" id="phOthers"></div>'+
+   '<div class="fgTools">'+action('phRepick','换一张照片')+'</div>',
+   photo,poseStep,'下一步');
+  on('phRepick',photo);
+  phDraw();phDrag($('phCv'));phFill();
+  const check=()=>{main().disabled=!['phLeg','phTorso','phUpper','phFore'].every(id=>yes(id)&&number(id)>0)};
+  for(const [id,key] of [['phLeg','leg'],['phTorso','torso'],['phUpper','upper'],['phFore','fore']]){
+   const el=$(id);el.oninput=()=>{if(el.validity.valid)ph[key]=el.valueAsNumber;check()};
+  }
+  check();
+ }
+ function poseStep(){
+  page('骑行姿势','<div class="fgLead">选骑行风格和柔韧性</div>'+
+   '<div class="fgField"><span>骑行风格</span><div class="fgTabs" id="phStyle" style="grid-template-columns:repeat(3,1fr)">'+
+   PH_STYLES.map(([id,name])=>'<button type="button" data-id="'+id+'" aria-pressed="'+(id===phStyle)+'">'+name+'</button>').join('')+'</div></div>'+
+   select('phFlex','站立直膝前屈，指尖到哪',PH_FLEX.map(([name],i)=>'<option value="'+i+'"'+(i===phFlex?' selected':'')+'>'+name+'</option>').join(''))+
+   hint('phPreview')+
+   '<details class="fgMore"><summary>这些数是怎么估的？</summary><p>坐高 = 光脚跨高 × 0.883；坐垫按有效座管角 73.5° 放在五通后方。假定髋关节在坐垫参考点上方 75 mm、后方 25 mm，肩 = 髋 + 躯干长（按所选风格和柔韧性的躯干倾角），再按上臂、前臂角度接出手腕；手腕往前 120 mm、往上 15 mm 当作把立末端中心 HB。</p><p>单张照片量体没有做过真人精度验证，只能当试装起点；结果页还能 ±10 mm 微调，或回到「知道坐标」里直接改数。</p></details>',
+   review,()=>{
+    leg=null;legUsed=ph.leg;height=fitRound(legUsed*seatFactor);base=null;target=phTarget();resultsBack=poseStep;results();
+   },'查看试装');
+  const sync=()=>{
+   const t=phTarget(),H=fitRound(ph.leg*seatFactor);
+   $('phPreview').innerHTML='<span>坐高 <b>'+fmt(H)+'</b> mm</span>　<span>坐垫 XY <b>'+pairXY(t.slice(0,2))+'</b></span>　<span>把位 XY <b>'+pairXY(t.slice(2))+'</b></span>';
+  };
+  $('phStyle').onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   phStyle=b.dataset.id;
+   all('#phStyle button').forEach(x=>x.setAttribute('aria-pressed',x===b));sync();
+  };
+  $('phFlex').onchange=()=>{phFlex=+$('phFlex').value;sync()};
+  sync();
  }
  function bike(){
   const b=origin,m=libById(b.modelId),lock=special(b);
@@ -5265,7 +5437,7 @@ function solveDialog(){
    '<div id="fitChoices"></div><div id="fitVerdict" role="status"></div>'+
    controls+
    '<details id="fitDetails" class="fgMore"><summary>查看装车数据</summary><div id="fitNumbers"></div></details>',
-   known?coordinates:bike,apply,'应用到画布','fgResults');
+   resultsBack||(known?coordinates:bike),apply,'应用到画布','fgResults');
   let rows=[];
   const tune=$('fitSettings');
   const values=[['minStem','min'],['maxStem','max'],['maxSpace','space'],['maxBack','back'],['fitPostLen','postLen'],['kitCover','cover']];
