@@ -5068,24 +5068,31 @@ function fitSketch(el,b,labels=false){
 }
 
 // 拍照量体用的姿态识别引擎：模型和 wasm 走 TT-BikeFit 仓库的 jsDelivr 镜像（国内可直连），只在本机浏览器里算，照片不上传。
-const POSE_MIRRORS=['https://cdn.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/','https://fastly.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/','https://gcore.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/'];
+// 拍照量体的姿态识别：引擎（wasm + 胶水）优先走国内镜像 npmmirror（阿里），模型优先走本站同源（GitHub Pages），都不通再回退 jsDelivr；只在本机浏览器里算，照片不上传。
+const POSE_ENGINE=['https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.14/files/','https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/','https://cdn.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/vendor/mediapipe/'];
+const POSE_MODEL=['./models/pose_landmarker_lite.task','https://cdn.jsdelivr.net/gh/zh3538925481-gif/fram-geo@main/models/pose_landmarker_lite.task','https://fastly.jsdelivr.net/gh/zh3538925481-gif/fram-geo@main/models/pose_landmarker_lite.task','https://gcore.jsdelivr.net/gh/zh3538925481-gif/fram-geo@main/models/pose_landmarker_lite.task','https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'];
 let posePromise=null;
 function loadPoseEngine(step){
  if(posePromise)return posePromise;
  posePromise=(async()=>{
-  let base=null;
-  for(const b of POSE_MIRRORS){
-   try{const r=await fetch(b+'vendor/mediapipe/vision_bundle.mjs');if(r.ok){try{r.body?.cancel?.()}catch{}base=b;break}}catch{}
-  }
-  if(!base)throw new Error('识别引擎下载失败，请检查网络后重试');
-  step&&step('正在下载识别引擎…');
-  const mod=await import(base+'vendor/mediapipe/vision_bundle.mjs');
-  const vision=await mod.FilesetResolver.forVisionTasks(base+'vendor/mediapipe/wasm');
   step&&step('正在下载识别模型（约 6 MB）…');
-  const buf=new Uint8Array(await (await fetch(base+'models/pose_landmarker_lite.task')).arrayBuffer());
-  const opts=delegate=>({baseOptions:{modelAssetBuffer:buf.slice(),delegate},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.3,minPosePresenceConfidence:.3});
-  try{return await mod.PoseLandmarker.createFromOptions(vision,opts('GPU'))}
-  catch{return await mod.PoseLandmarker.createFromOptions(vision,opts('CPU'))}
+  let buf=null;
+  for(const u of POSE_MODEL){
+   try{const r=await fetch(u);if(r.ok){buf=new Uint8Array(await r.arrayBuffer());break}try{r.body?.cancel?.()}catch{}}catch{}
+  }
+  if(!buf)throw new Error('识别模型下载失败，请检查网络后重试');
+  step&&step('正在加载识别引擎…');
+  let last=null;
+  for(const base of POSE_ENGINE){
+   try{
+    const mod=await import(base+'vision_bundle.mjs');
+    const vision=await mod.FilesetResolver.forVisionTasks(base+'wasm');
+    const opts=delegate=>({baseOptions:{modelAssetBuffer:buf.slice(),delegate},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.3,minPosePresenceConfidence:.3});
+    try{return await mod.PoseLandmarker.createFromOptions(vision,opts('GPU'))}
+    catch{return await mod.PoseLandmarker.createFromOptions(vision,opts('CPU'))}
+   }catch(e){last=e}
+  }
+  throw last||new Error('识别引擎加载失败');
  })();
  posePromise.catch(()=>{posePromise=null});
  return posePromise;
@@ -5096,7 +5103,7 @@ function solveDialog(){
  let leg=S.inseam,seat=null,known=false,own=true,span=null,drop=null,manualLeg=!!leg;
  let target=null,base=null,height=null,legUsed=null,selection=null,trialBikes=[];
  // 拍照量体：ph 存照片、关键点和估算尺寸；resultsBack 让试装页的「上一步」回到姿势页。
- let ph=null,resultsBack=null;
+ let ph=null,phStyle='balanced',resultsBack=null;
  const config={model:libById(before.modelId)?.tt?'all':before.modelId,width:before.hbWidth||0,min:70,max:140,space:30,back:20,postOffset:'auto',postLen:before.postLen??350,cover:special(before)?10:before.cover,reuse:false,clear:false};
  const num=(id,name,n,hint,min,max,unit='mm',required=false)=>'<label class="fgField"><span>'+name+'</span><span class="fgBox"><input type="number" step="any" id="'+id+'" aria-label="'+name+'" min="'+min+'" max="'+max+'" value="'+(n??'')+'" placeholder="'+hint+'" '+(required?'required ':'')+(min>=0?'inputmode="decimal"':'')+' autocomplete="off">'+(unit?'<small>'+unit+'</small>':'')+'</span></label>';
  const select=(id,label,opts)=>'<label class="fgField"><span>'+label+'</span><span class="select"><select aria-label="'+label+'" id="'+id+'">'+opts+'</select></span></label>';
@@ -5191,13 +5198,14 @@ function solveDialog(){
  }
  // 拍照量体：选图 → MediaPipe 找关键点 → 拖两条线标头顶/脚底 → 估尺寸 → 推测坐垫/把位 XY → 试装对比。
  const PH_TIP='光脚、贴身衣物，正面站直，双臂略张，手机保持水平并拍全头顶到脚底。照片只在本机浏览器里识别，不会上传。';
- // 固定姿态：躯干 34°、上鲍 −55°、前鲍 −40°（均对水平线），让跮高 800 得到闪电 54 / 梅花 485。
- const PH_POSE={torso:34,upper:-55,fore:-40};
+ // 三档骑行风格：躯干、上臂、前臂角度（均对水平线）。跨高 800/820/850 实测：舒适 54/56/58，均衡 54/54/56，激进 52/52/54（闪电）。
+ const PH_STYLES=[['endurance','舒适耐力',34,-55,-40],['balanced','均衡运动',33,-54,-44],['race','激进竞赛',30,-54,-40]];
  function phTarget(){
+  const s=PH_STYLES.find(x=>x[0]===phStyle)||PH_STYLES[1];
   const H=fitRound(ph.leg*seatFactor),a=rad(73.5),bx=-H*Math.cos(a),by=H*Math.sin(a);
-  const hip=pt(bx-25,by+75),t=rad(PH_POSE.torso);
+  const hip=pt(bx-25,by+75),t=rad(s[2]);
   const sh=pt(hip.x+ph.torso*Math.cos(t),hip.y+ph.torso*Math.sin(t));
-  const u=rad(PH_POSE.upper),f=rad(PH_POSE.fore);
+  const u=rad(s[3]),f=rad(s[4]);
   const el=pt(sh.x+ph.upper*Math.cos(u),sh.y+ph.upper*Math.sin(u));
   const wr=pt(el.x+ph.fore*Math.cos(f),el.y+ph.fore*Math.sin(f));
   return [bx,by,wr.x-120,wr.y-15];
@@ -5301,13 +5309,19 @@ function solveDialog(){
    '<div class="fgGuide">拖动照片上的两条横线，对准头顶和脚底，数字会跟着重算。哪个不对就直接改。</div>'+
    '<canvas id="phCv" aria-label="照片与识别到的人体关键点"></canvas>'+
    '<div class="fgGrid">'+num('phLeg','光脚跨高',ph.leg,'例如 800',600,1200)+num('phTorso','躯干长',ph.torso,'',300,800)+num('phUpper','上臂长',ph.upper,'',150,500)+num('phFore','前臂长',ph.fore,'',150,450)+'</div>'+
+   '<div class="fgField"><span>骑行风格</span><div class="fgTabs" id="phStyle" style="grid-template-columns:repeat(3,1fr)">'+PH_STYLES.map(([id,name])=>'<button type="button" data-id="'+id+'" aria-pressed="'+(id===phStyle)+'">'+name+'</button>').join('')+'</div></div>'+
    '<div class="fgFine" id="phOthers"></div>'+hint('phXY')+
-   '<details class="fgMore"><summary>XY 是怎么推的？</summary><p>坐高 = 光脚跨高 × 0.883，坐垫按有效座管角 73.5° 放在五通后方；假定髋关节在坐垫参考点上方 75 mm、后方 25 mm，肩 = 髋 + 躯干长（躯干与水平线 34°），再接上臂（−55°）和前臂（−40°）得到手腕，手腕往前 120 mm、往上 15 mm 当作把立末端中心 HB。</p><p>照片估的是估算值、误差不小，结果只能当试装起点；估不准就改数字，或在结果页±10 mm 微调。</p></details>'+
+   '<details class="fgMore"><summary>XY 是怎么推的？</summary><p>坐高 = 光脚跨高 × 0.883，坐垫按有效座管角 73.5° 放在五通后方；假定髋关节在坐垫参考点上方 75 mm、后方 25 mm，肩 = 髋 + 躯干长（躯干倾角按所选风格：舒适耐力 34° / 均衡运动 33° / 激进竞赛 30°），再接上臂（−55°/−54°/−54°）和前臂（−40°/−44°/−40°）得到手腕，手腕往前 120 mm、往上 15 mm 当作把立末端中心 HB。</p><p>照片估的是估算值、误差不小，结果只能当试装起点；估不准就改数字，或在结果页±10 mm 微调。</p></details>'+
    '<div class="fgTools">'+action('phRepick','换一张照片')+'</div>',
    photo,()=>{
     legUsed=ph.leg;height=fitRound(legUsed*seatFactor);leg=null;base=null;target=phTarget();resultsBack=review;results();
    },'查看试装');
   on('phRepick',photo);
+  $('phStyle').onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   phStyle=b.dataset.id;
+   all('#phStyle button').forEach(x=>x.setAttribute('aria-pressed',x===b));phFill();
+  };
   phDraw();phDrag($('phCv'));phFill();
   const ids=[['phLeg','leg'],['phTorso','torso'],['phUpper','upper'],['phFore','fore']];
   const chk=()=>{main().disabled=!ids.every(([id])=>yes(id)&&number(id)>0)};
