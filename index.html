@@ -5096,7 +5096,7 @@ function solveDialog(){
  let leg=S.inseam,seat=null,known=false,own=true,span=null,drop=null,manualLeg=!!leg;
  let target=null,base=null,height=null,legUsed=null,selection=null,trialBikes=[];
  // 拍照量体：ph 存照片、关键点和估算尺寸；resultsBack 让试装页的「上一步」回到姿势页。
- let ph=null,phStyle='balanced',phFlex=1,resultsBack=null;
+ let ph=null,resultsBack=null;
  const config={model:libById(before.modelId)?.tt?'all':before.modelId,width:before.hbWidth||0,min:70,max:140,space:30,back:20,postOffset:'auto',postLen:before.postLen??350,cover:special(before)?10:before.cover,reuse:false,clear:false};
  const num=(id,name,n,hint,min,max,unit='mm',required=false)=>'<label class="fgField"><span>'+name+'</span><span class="fgBox"><input type="number" step="any" id="'+id+'" aria-label="'+name+'" min="'+min+'" max="'+max+'" value="'+(n??'')+'" placeholder="'+hint+'" '+(required?'required ':'')+(min>=0?'inputmode="decimal"':'')+' autocomplete="off">'+(unit?'<small>'+unit+'</small>':'')+'</span></label>';
  const select=(id,label,opts)=>'<label class="fgField"><span>'+label+'</span><span class="select"><select aria-label="'+label+'" id="'+id+'">'+opts+'</select></span></label>';
@@ -5131,7 +5131,7 @@ function solveDialog(){
    '<canvas id="fitIntro" aria-label="以五通 BB 为原点，坐垫参考点 BRP 和把位参考点 HB"></canvas>'+
    route('fitKnown','cross','知道，直接填坐标','输入 BRP 和 HB，或从画布读取')+
    route('fitQuick','bike','不知道，1 分钟快速定位','有光脚跨高或坐高就能开始')+
-   route('fitPhoto','image','拍照量体','一张全身照 + 身高，先估跨高、躯干和臂长'));
+   route('fitPhoto','image','拍照量体','一张全身照，量出光脚跨高后按跨高选码'));
   fitSketch($('fitIntro'),source,true);
   on('fitKnown',coordinates);on('fitQuick',measurements);on('fitPhoto',photo);
  }
@@ -5189,24 +5189,12 @@ function solveDialog(){
   on('readSeat',()=>{$('fitSeat').value=before.saddleH;sync()});
   on('refSeat',()=>{$('fitSeat').value=ref.saddleH;sync()});sync();
  }
- // 拍照量体：选图 → MediaPipe 找关键点 → 拖两条线标头顶/脚底 → 估尺寸 → 选风格估 BRP/HB。
- const PH_STYLES=[['endurance','舒适耐力',45,-55,30],['balanced','均衡运动',40,-55,25],['race','激进竞赛',35,-60,20]];
- const PH_FLEX=[['指尖能握住脚尖',-4],['指尖碰到脚尖',0],['指尖到脚踝',4],['指尖只到小腿',8]];
+ // 拍照量体：选图 → MediaPipe 找关键点 → 拖两条线标头顶/脚底 → 估光脚跨高 → 按跨高推荐尺码。
  const PH_TIP='光脚、贴身衣物，正面站直，双臂略张，手机保持水平并拍全头顶到脚底。照片只在本机浏览器里识别，不会上传。';
- function phTarget(){
-  const s=PH_STYLES.find(x=>x[0]===phStyle)||PH_STYLES[1],df=PH_FLEX[phFlex]?.[1]??0;
-  const H=fitRound(ph.leg*seatFactor),a=rad(73.5),bx=-H*Math.cos(a),by=H*Math.sin(a);
-  const hip=pt(bx-25,by+75),t=rad(s[2]+df);
-  const sh=pt(hip.x+ph.torso*Math.cos(t),hip.y+ph.torso*Math.sin(t));
-  const u=rad(s[3]),f=rad(s[3]+s[4]);
-  const el=pt(sh.x+ph.upper*Math.cos(u),sh.y+ph.upper*Math.sin(u));
-  const wr=pt(el.x+ph.fore*Math.cos(f),el.y+ph.fore*Math.sin(f));
-  return [bx,by,wr.x-120,wr.y-15];
- }
  function photo(){
   known=false;resultsBack=null;
   const h=ph?.height;
-  page('拍照量体','<div class="fgLead">一张全身照 + 身高，先估跨高、躯干和臂长</div>'+
+  page('拍照量体','<div class="fgLead">一张全身照 + 身高，量出光脚跨高</div>'+
    '<div class="fgGrid">'+num('phHeight','身高',h||null,'例如 1750',1300,2200)+'</div>'+
    '<div class="fgHint" id="phStatus" aria-live="polite">'+PH_TIP+'</div>'+
    '<details class="fgMore"><summary>怎么拍？</summary><p>站到离墙半米、光线均匀的地方，手机放到腰高，不要仰拍或俯拍，头顶和脚底都留一点余量。</p><p>第一次用需要联网下载约 6 MB 的识别模型，之后浏览器会缓存。没网就用「快速定位」。</p></details>'+
@@ -5248,23 +5236,13 @@ function solveDialog(){
  function phMeasure(){
   const k=ph.height/(ph.footY-ph.headY);
   const P=i=>pt(ph.pts[i].x*ph.w,ph.pts[i].y*ph.h);
-  const md=(a,b)=>pt((P(a).x+P(b).x)/2,(P(a).y+P(b).y)/2);
-  const dl=(a,b)=>dist(P(a),P(b));
-  const sh=md(11,12),hip=md(23,24);
+  const hip=pt((P(23).x+P(24).x)/2,(P(23).y+P(24).y)/2);
   ph.leg=Math.round((ph.footY-hip.y)*k*.89);
-  ph.torso=Math.round(dist(sh,hip)*k);
-  ph.upper=Math.round((dl(11,13)+dl(12,14))/2*k);
-  ph.fore=Math.round((dl(13,15)+dl(14,16))/2*k);
-  ph.shoulder=Math.round(dl(11,12)*k);
-  ph.thigh=Math.round((dl(23,25)+dl(24,26))/2*k);
-  ph.calf=Math.round((dl(25,27)+dl(26,28))/2*k);
  }
  function phFill(){
-  for(const [id,key] of [['phLeg','leg'],['phTorso','torso'],['phUpper','upper'],['phFore','fore']]){
-   const el=$(id);if(el&&document.activeElement!==el)el.value=ph[key];
-  }
+  const el=$('phLeg');if(el&&document.activeElement!==el)el.value=ph.leg;
   const o=$('phOthers');
-  if(o)o.textContent='参考：肩宽 '+ph.shoulder+' · 大腿 '+ph.thigh+' · 小腿 '+ph.calf+' mm。跨高按髋关节高度 × 0.89 估算，有实测请直接改填。';
+  if(o)o.textContent='跨高按「脚底线到髋关节关键点的高度 × 0.89」估算，有实测跨高请直接改填。';
  }
  function phDraw(){
   const cv=$('phCv');if(!cv||!ph)return;
@@ -5297,41 +5275,19 @@ function solveDialog(){
  }
  function review(){
   page('核对量体结果',
-   '<div class="fgGuide">拖动照片上的两条横线，对准头顶和脚底。数字不对可以直接改。</div>'+
+   '<div class="fgGuide">拖动照片上的两条横线，对准头顶和脚底，跨高会跟着重算。数字不对可以直接改。</div>'+
    '<canvas id="phCv" aria-label="照片与识别到的人体关键点"></canvas>'+
-   '<div class="fgGrid">'+num('phLeg','光脚跨高',ph.leg,'',600,1200)+num('phTorso','躯干长',ph.torso,'',300,800)+num('phUpper','上臂长',ph.upper,'',150,500)+num('phFore','前臂长',ph.fore,'',150,450)+'</div>'+
+   '<div class="fgGrid">'+num('phLeg','光脚跨高',ph.leg,'例如 800',600,1200)+'</div>'+
    '<div class="fgFine" id="phOthers"></div>'+
    '<div class="fgTools">'+action('phRepick','换一张照片')+'</div>',
-   photo,poseStep,'下一步');
+   photo,()=>{
+    legUsed=ph.leg;height=fitRound(legUsed*seatFactor);leg=null;base=null;target=null;resultsBack=review;results();
+   },'按跨高推荐');
   on('phRepick',photo);
   phDraw();phDrag($('phCv'));phFill();
-  const check=()=>{main().disabled=!['phLeg','phTorso','phUpper','phFore'].every(id=>yes(id)&&number(id)>0)};
-  for(const [id,key] of [['phLeg','leg'],['phTorso','torso'],['phUpper','upper'],['phFore','fore']]){
-   const el=$(id);el.oninput=()=>{if(el.validity.valid)ph[key]=el.valueAsNumber;check()};
-  }
-  check();
- }
- function poseStep(){
-  page('骑行姿势','<div class="fgLead">选骑行风格和柔韧性</div>'+
-   '<div class="fgField"><span>骑行风格</span><div class="fgTabs" id="phStyle" style="grid-template-columns:repeat(3,1fr)">'+
-   PH_STYLES.map(([id,name])=>'<button type="button" data-id="'+id+'" aria-pressed="'+(id===phStyle)+'">'+name+'</button>').join('')+'</div></div>'+
-   select('phFlex','站立直膝前屈，指尖到哪',PH_FLEX.map(([name],i)=>'<option value="'+i+'"'+(i===phFlex?' selected':'')+'>'+name+'</option>').join(''))+
-   hint('phPreview')+
-   '<details class="fgMore"><summary>这些数是怎么估的？</summary><p>坐高 = 光脚跨高 × 0.883；坐垫按有效座管角 73.5° 放在五通后方。假定髋关节在坐垫参考点上方 75 mm、后方 25 mm，肩 = 髋 + 躯干长（按所选风格和柔韧性的躯干倾角），再按上臂、前臂角度接出手腕；手腕往前 120 mm、往上 15 mm 当作把立末端中心 HB。</p><p>单张照片量体没有做过真人精度验证，只能当试装起点；结果页还能 ±10 mm 微调，或回到「知道坐标」里直接改数。</p></details>',
-   review,()=>{
-    leg=null;legUsed=ph.leg;height=fitRound(legUsed*seatFactor);base=null;target=phTarget();resultsBack=poseStep;results();
-   },'查看试装');
-  const sync=()=>{
-   const t=phTarget(),H=fitRound(ph.leg*seatFactor);
-   $('phPreview').innerHTML='<span>坐高 <b>'+fmt(H)+'</b> mm</span>　<span>坐垫 XY <b>'+pairXY(t.slice(0,2))+'</b></span>　<span>把位 XY <b>'+pairXY(t.slice(2))+'</b></span>';
-  };
-  $('phStyle').onclick=e=>{
-   const b=e.target.closest('button');if(!b)return;
-   phStyle=b.dataset.id;
-   all('#phStyle button').forEach(x=>x.setAttribute('aria-pressed',x===b));sync();
-  };
-  $('phFlex').onchange=()=>{phFlex=+$('phFlex').value;sync()};
-  sync();
+  const el=$('phLeg'),chk=()=>{main().disabled=!(yes('phLeg')&&number('phLeg')>0)};
+  el.oninput=()=>{if(el.validity.valid)ph.leg=el.valueAsNumber;chk()};
+  chk();
  }
  function bike(){
   const b=origin,m=libById(b.modelId),lock=special(b);
