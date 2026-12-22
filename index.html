@@ -5103,7 +5103,7 @@ function solveDialog(){
  let leg=S.inseam,seat=null,known=false,own=true,span=null,drop=null,manualLeg=!!leg;
  let target=null,base=null,height=null,legUsed=null,selection=null,trialBikes=[];
  // 拍照量体：ph 存照片、关键点和估算尺寸；resultsBack 让试装页的「上一步」回到姿势页。
- let ph=null,phStyle='balanced',resultsBack=null;
+ let ph=null,phStyle='balanced',phFlex=0,resultsBack=null;
  const config={model:libById(before.modelId)?.tt?'all':before.modelId,width:before.hbWidth||0,min:70,max:140,space:30,back:20,postOffset:'auto',postLen:before.postLen??350,cover:special(before)?10:before.cover,reuse:false,clear:false};
  const num=(id,name,n,hint,min,max,unit='mm',required=false)=>'<label class="fgField"><span>'+name+'</span><span class="fgBox"><input type="number" step="any" id="'+id+'" aria-label="'+name+'" min="'+min+'" max="'+max+'" value="'+(n??'')+'" placeholder="'+hint+'" '+(required?'required ':'')+(min>=0?'inputmode="decimal"':'')+' autocomplete="off">'+(unit?'<small>'+unit+'</small>':'')+'</span></label>';
  const select=(id,label,opts)=>'<label class="fgField"><span>'+label+'</span><span class="select"><select aria-label="'+label+'" id="'+id+'">'+opts+'</select></span></label>';
@@ -5200,10 +5200,12 @@ function solveDialog(){
  const PH_TIP='光脚、贴身衣物，正面站直，双臂略张，手机保持水平并拍全头顶到脚底。照片只在本机浏览器里识别，不会上传。';
  // 三档骑行风格：躯干、上臂、前臂角度（均对水平线）。跨高 800/820/850 实测：舒适 54/56/58，均衡 54/54/56，激进 52/52/54（闪电）。
  const PH_STYLES=[['endurance','舒适耐力',34,-55,-40],['balanced','均衡运动',33,-54,-44],['race','激进竞赛',30,-54,-40]];
+ // 柔韧性自评：站立直膝前屈指尖到哪，越紧躯干越立（角度加 0~3°）。
+ const PH_FLEX=[['手掌能握住脚尖',0],['指尖碰到脚尖',1],['指尖到脚踝',2],['指尖只到小腿',3]];
  function phTarget(){
   const s=PH_STYLES.find(x=>x[0]===phStyle)||PH_STYLES[1];
   const H=fitRound(ph.leg*seatFactor),a=rad(73.5),bx=-H*Math.cos(a),by=H*Math.sin(a);
-  const hip=pt(bx-25,by+75),t=rad(s[2]);
+  const hip=pt(bx-25,by+75),t=rad(s[2]+(PH_FLEX[phFlex]?.[1]||0));
   const sh=pt(hip.x+ph.torso*Math.cos(t),hip.y+ph.torso*Math.sin(t));
   const u=rad(s[3]),f=rad(s[4]);
   const el=pt(sh.x+ph.upper*Math.cos(u),sh.y+ph.upper*Math.sin(u));
@@ -5310,8 +5312,9 @@ function solveDialog(){
    '<canvas id="phCv" aria-label="照片与识别到的人体关键点"></canvas>'+
    '<div class="fgGrid">'+num('phLeg','光脚跨高',ph.leg,'例如 800',600,1200)+num('phTorso','躯干长',ph.torso,'',300,800)+num('phUpper','上臂长',ph.upper,'',150,500)+num('phFore','前臂长',ph.fore,'',150,450)+'</div>'+
    '<div class="fgField"><span>骑行风格</span><div class="fgTabs" id="phStyle" style="grid-template-columns:repeat(3,1fr)">'+PH_STYLES.map(([id,name])=>'<button type="button" data-id="'+id+'" aria-pressed="'+(id===phStyle)+'">'+name+'</button>').join('')+'</div></div>'+
+   select('phFlex','站立直膝前屈，指尖能到哪',PH_FLEX.map(([name],i)=>'<option value="'+i+'"'+(i===phFlex?' selected':'')+'>'+name+'</option>').join(''))+
    '<div class="fgFine" id="phOthers"></div>'+hint('phXY')+
-   '<details class="fgMore"><summary>XY 是怎么推的？</summary><p>坐高 = 光脚跨高 × 0.883，坐垫按有效座管角 73.5° 放在五通后方；假定髋关节在坐垫参考点上方 75 mm、后方 25 mm，肩 = 髋 + 躯干长（躯干倾角按所选风格：舒适耐力 34° / 均衡运动 33° / 激进竞赛 30°），再接上臂（−55°/−54°/−54°）和前臂（−40°/−44°/−40°）得到手腕，手腕往前 120 mm、往上 15 mm 当作把立末端中心 HB。</p><p>照片估的是估算值、误差不小，结果只能当试装起点；估不准就改数字，或在结果页±10 mm 微调。</p></details>'+
+   '<details class="fgMore"><summary>XY 是怎么推的？</summary><p>坐高 = 光脚跨高 × 0.883，坐垫按有效座管角 73.5° 放在五通后方；假定髋关节在坐垫参考点上方 75 mm、后方 25 mm，肩 = 髋 + 躯干长（躯干倾角按所选风格：舒适耐力 34° / 均衡运动 33° / 激进竞赛 30°，再按柔韧性自评加 0–3°，越不柔韧越立），再接上臂（−55°/−54°/−54°）和前臂（−40°/−44°/−40°）得到手腕，手腕往前 120 mm、往上 15 mm 当作把立末端中心 HB。</p><p>照片估的是估算值、误差不小，结果只能当试装起点；估不准就改数字，或在结果页±10 mm 微调。</p></details>'+
    '<div class="fgTools">'+action('phRepick','换一张照片')+'</div>',
    photo,()=>{
     legUsed=ph.leg;height=fitRound(legUsed*seatFactor);leg=null;base=null;target=phTarget();resultsBack=review;results();
@@ -5322,6 +5325,7 @@ function solveDialog(){
    phStyle=b.dataset.id;
    all('#phStyle button').forEach(x=>x.setAttribute('aria-pressed',x===b));phFill();
   };
+  $('phFlex').onchange=()=>{phFlex=+$('phFlex').value;phFill()};
   phDraw();phDrag($('phCv'));phFill();
   const ids=[['phLeg','leg'],['phTorso','torso'],['phUpper','upper'],['phFore','fore']];
   const chk=()=>{main().disabled=!ids.every(([id])=>yes(id)&&number(id)>0)};
